@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InstaBuilt — Modular Construction Company Simulator</title>
+<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ═══════════ AUTH GATE ═══════════ -->
+<div id="auth-gate">
+  <div class="auth-container">
+    <div class="auth-brand">
+      <div class="auth-logo">🏗️</div>
+      <h1 class="auth-company">INSTABUILT</h1>
+      <p class="auth-tagline">Modular Construction Corporation</p>
+    </div>
+
+    <!-- LOGIN CARD -->
+    <div class="auth-card" id="login-card">
+      <h2 class="auth-card-title">SIGN IN</h2>
+      <form id="login-form" autocomplete="off" onsubmit="return false;">
+        <div class="input-group">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="employee@instabuilt.com" autocomplete="off">
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="••••••••" autocomplete="off">
+        </div>
+        <div class="auth-error" id="login-error"></div>
+        <button type="submit" class="auth-btn" id="login-btn" onclick="window._login()">Login</button>
+      </form>
+      <p class="auth-switch">New employee? <a id="show-register-link" onclick="window._showRegister()">Apply here</a></p>
+    </div>
+
+    <!-- REGISTER CARD -->
+    <div class="auth-card" id="register-card" style="display:none;">
+      <h2 class="auth-card-title">JOB APPLICATION</h2>
+      <form id="register-form" autocomplete="off" onsubmit="return false;">
+        <div class="input-group">
+          <label>Full Name</label>
+          <input type="text" id="register-name" placeholder="John Builder" autocomplete="off">
+        </div>
+        <div class="input-group">
+          <label>Email</label>
+          <input type="email" id="register-email" placeholder="employee@instabuilt.com" autocomplete="off">
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" id="register-password" placeholder="••••••••" autocomplete="off">
+        </div>
+        <div class="auth-error" id="register-error"></div>
+        <button type="submit" class="auth-btn" id="register-btn" onclick="window._register()">Submit Application</button>
+      </form>
+      <p class="auth-switch">Already employed? <a id="show-login-link" onclick="window._showLogin()">Sign in</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ MAIN CONTENT ═══════════ -->
+<div id="main-content">
+
+  <!-- TOP BAR -->
+  <header id="top-bar">
+    <div class="top-left">
+      <span class="top-brand">🏗️ INSTABUILT</span>
+    </div>
+    <nav class="top-nav" id="top-nav">
+      <button class="nav-btn active" data-screen="game-screen">🏭 Factory</button>
+      <button class="nav-btn" data-screen="contracts-screen">📋 Contracts</button>
+      <button class="nav-btn" data-screen="profile-screen">👤 Profile</button>
+      <button class="nav-btn" data-screen="leaderboard-screen">🏆 Leaderboard</button>
+    </nav>
+    <div class="top-right">
+      <div class="player-brief" id="player-brief">
+        <span class="brief-role">Loading...</span>
+        <span class="brief-money">$0</span>
+      </div>
+      <button class="btn-logout" onclick="window._logout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- ═══════════ GAME SCREEN (Factory Floor) ═══════════ -->
+  <div class="screen active" id="game-screen">
+    <div class="game-layout">
+      <div class="game-canvas-wrap">
+        <canvas id="game-canvas"></canvas>
+        <div class="location-label" id="location-label">🏭 MAIN FACTORY FLOOR</div>
+        <div class="minimap" id="minimap">
+          <canvas id="minimap-canvas" width="160" height="160"></canvas>
+        </div>
+      </div>
+      <aside class="game-sidebar">
+        <div class="sidebar-section">
+          <h3>📍 Location</h3>
+          <div class="location-btns">
+            <button class="loc-btn active" onclick="Game.teleport('factory')">🏭 Factory</button>
+            <button class="loc-btn" onclick="Game.teleport('warehouse')">📦 Warehouse</button>
+            <button class="loc-btn" onclick="Game.teleport('office')">🏢 Office</button>
+            <button class="loc-btn" onclick="Game.teleport('construction')">🚧 Site</button>
+          </div>
+        </div>
+        <div class="sidebar-section">
+          <h3>🎮 Current Task</h3>
+          <div id="current-task">Walk to a workstation to begin</div>
+          <div class="progress-bar-wrap"><div class="progress-bar" id="task-progress"></div></div>
+        </div>
+        <div class="sidebar-section">
+          <h3>👷 Nearby Players</h3>
+          <div id="nearby-players"><span class="dim">No one nearby</span></div>
+        </div>
+        <div class="sidebar-section">
+          <h3>💬 Chat</h3>
+          <div class="chat-box" id="chat-box"></div>
+          <input type="text" class="chat-input" id="chat-input" placeholder="Press Enter to chat..." onkeydown="Game.handleChat(event)">
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ═══════════ CONTRACTS SCREEN ═══════════ -->
+  <div class="screen" id="contracts-screen">
+    <div class="screen-header">
+      <h2>📋 Contract Board</h2>
+      <p>Accept contracts to earn bonus pay and reputation</p>
+    </div>
+    <div class="contracts-grid" id="contracts-grid">
+      <div class="contract-card locked">
+        <div class="contract-tier">🔒 LOCKED</div>
+        <h3>Complete contracts to unlock more</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ PROFILE SCREEN ═══════════ -->
+  <div class="screen" id="profile-screen">
+    <div class="screen-header">
+      <h2>👤 Employee Profile</h2>
+    </div>
+    <div class="profile-layout">
+      <div class="profile-card">
+        <div class="profile-avatar" id="profile-avatar">👷</div>
+        <h3 id="profile-name">Employee</h3>
+        <span class="profile-role" id="profile-role">Unassigned</span>
+        <div class="profile-stats">
+          <div class="stat-row"><span>Level</span><span id="stat-level">1</span></div>
+          <div class="stat-row"><span>XP</span><span id="stat-xp">0 / 100</span></div>
+          <div class="stat-row"><span>Salary</span><span id="stat-salary">$0/day</span></div>
+          <div class="stat-row"><span>Balance</span><span id="stat-balance">$0</span></div>
+          <div class="stat-row"><span>Contracts Done</span><span id="stat-contracts">0</span></div>
+          <div class="stat-row"><span>Reputation</span><span id="stat-reputation">0</span></div>
+        </div>
+      </div>
+      <div class="profile-detail">
+        <h3>Career Progression</h3>
+        <div class="xp-bar-wrap"><div class="xp-bar" id="xp-bar"></div></div>
+        <p id="promotion-hint">Earn 100 XP to reach Level 2</p>
+        <h3>Equipment & Uniform</h3>
+        <div class="equipment-slots" id="equipment-slots">
+          <div class="eq-slot"><span>🪪</span> ID Badge</div>
+          <div class="eq-slot empty"><span>⛑️</span> No Helmet</div>
+          <div class="eq-slot empty"><span>🥾</span> No Boots</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ LEADERBOARD SCREEN ═══════════ -->
+  <div class="screen" id="leaderboard-screen">
+    <div class="screen-header">
+      <h2>🏆 Company Leaderboard</h2>
+    </div>
+    <div class="leaderboard-table-wrap">
+      <table class="leaderboard-table">
+        <thead>
+          <tr><th>#</th><th>Employee</th><th>Role</th><th>Level</th><th>Rep</th><th>Contracts</th></tr>
+        </thead>
+        <tbody id="leaderboard-body">
+          <tr><td colspan="6" class="dim">Loading leaderboard...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /#main-content -->
+
+<!-- ═══════════ CAREER SELECT MODAL ═══════════ -->
+<div class="modal-overlay" id="career-modal">
+  <div class="modal career-modal">
+    <h2>🎯 Choose Your Career Path</h2>
+    <p class="modal-sub">InstaBuilt offers 13 career tracks. Each has unique gameplay, salary, and progression.</p>
+    <div class="careers-grid" id="careers-grid">
+      <!-- Populated by JS -->
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="Game.skipCareer()">Skip for now</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CONTRACT DETAIL MODAL ═══════════ -->
+<div class="modal-overlay" id="contract-modal">
+  <div class="modal contract-modal">
+    <h2 id="contract-modal-title">Contract Details</h2>
+    <div id="contract-modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn-primary" id="contract-accept-btn">Accept Contract</button>
+      <button class="btn-secondary" onclick="window._closeModal('contract-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════
+var SUPABASE_URL = 'https://mgzziamswnegpvhbmomr.supabase.co';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1nenppYW1zd25lZ3B2aGJtb21yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjE4MzI4MDAsImV4cCI6MjAzNzQwODgwMH0.placeholder';
+var supabase = null;
+
+// ═══════════════════════════════════════════════
+// MODAL HELPERS (immediate, no deps)
+// ═══════════════════════════════════════════════
+window._closeModal = function(id) {
+  document.getElementById(id).classList.remove('active');
+};
+window._showRegister = function() {
+  document.getElementById('login-card').style.display = 'none';
+  document.getElementById('register-card').style.display = '';
+};
+window._showLogin = function() {
+  document.getElementById('register-card').style.display = 'none';
+  document.getElementById('login-card').style.display = '';
+};
+
+// ═══════════════════════════════════════════════
+// SUPABASE CDN LOADER
+// ═══════════════════════════════════════════════
+function loadSupabase(cb) {
+  if (SUPABASE_URL.indexOf('YOUR_PROJECT_ID') !== -1 || SUPABASE_ANON_KEY.indexOf('placeholder') !== -1) {
+    console.warn('Supabase not configured. Auth disabled.');
+    cb(); return;
+  }
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  s.onload = function() {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    cb();
+  };
+  s.onerror = function() { console.warn('CDN failed. Auth disabled.'); cb(); };
+  document.head.appendChild(s);
+}
+
+// ═══════════════════════════════════════════════
+// AUTH SYSTEM
+// ═══════════════════════════════════════════════
+var currentUser = null;
+
+function initAuth() {
+  if (supabase) {
+    supabase.auth.onAuthStateChange(function(event, session) {
+      if (event === 'SIGNED_IN') { currentUser = session.user; onSignIn(); }
+      if (event === 'SIGNED_OUT') { currentUser = null; onSignOut(); }
+    });
+    supabase.auth.getSession().then(function(res) {
+      if (res.data.session) { currentUser = res.data.session.user; onSignIn(); }
+      else { onSignOut(); }
+    });
+  } else {
+    // DEV MODE
+    currentUser = { id: 'dev-user', email: 'dev@instabuilt.com' };
+    hideAuthGate(); showMainContent();
+  }
+}
+
+window._login = function() {
+  if (!supabase) return showError('login', 'Auth system not loaded.');
+  var email = document.getElementById('login-email').value.trim();
+  var pass = document.getElementById('login-password').value;
+  if (!email || !pass) return showError('login', 'All fields required.');
+  var btn = document.getElementById('login-btn');
+  btn.textContent = 'Signing in...'; btn.disabled = true;
+  supabase.auth.signInWithPassword({email:email, password:pass})
+    .then(function(r) { if (r.error) showError('login', r.error.message); })
+    .catch(function(e) { showError('login', e.message || 'Network error'); })
+    .finally(function() { btn.textContent = 'Login'; btn.disabled = false; });
+};
+
+window._register = function() {
+  if (!supabase) return showError('register', 'Auth system not loaded.');
+  var name = document.getElementById('register-name').value.trim();
+  var email = document.getElementById('register-email').value.trim();
+  var pass = document.getElementById('register-password').value;
+  if (!name || !email || !pass) return showError('register', 'All fields required.');
+  var btn = document.getElementById('register-btn');
+  btn.textContent = 'Submitting...'; btn.disabled = true;
+  supabase.auth.signUp({email:email, password:pass, options:{data:{full_name:name}}})
+    .then(function(r) { if (r.error) showError('register', r.error.message); })
+    .catch(function(e) { showError('register', e.message || 'Network error'); })
+    .finally(function() { btn.textContent = 'Submit Application'; btn.disabled = false; });
+};
+
+window._logout = function() {
+  if (supabase) supabase.auth.signOut();
+  else onSignOut();
+};
+
+function showError(card, msg) {
+  var el = document.getElementById(card + '-error');
+  el.textContent = msg; el.className = 'auth-error show';
+  setTimeout(function() { el.className = 'auth-error'; }, 4000);
+}
+
+function hideAuthGate() {
+  document.getElementById('auth-gate').classList.add('hidden');
+}
+function showMainContent() {
+  document.getElementById('main-content').classList.add('visible');
+}
+
+function onSignIn() {
+  hideAuthGate(); showMainContent();
+  Game.init();
+}
+function onSignOut() {
+  document.getElementById('auth-gate').classList.remove('hidden');
+  document.getElementById('main-content').classList.remove('visible');
+  document.getElementById('login-card').style.display = '';
+  document.getElementById('register-card').style.display = 'none';
+  Game.cleanup();
+}
+
+// ═══════════════════════════════════════════════
+// SCREEN NAVIGATION
+// ═══════════════════════════════════════════════
+window._showScreen = function(name) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  var target = document.getElementById(name);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+  var btn = document.querySelector('[data-screen="' + name + '"]');
+  if (btn) btn.classList.add('active');
+
+  if (name === 'game-screen') Game.resume();
+  else Game.pause();
+};
+
+document.querySelectorAll('.nav-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() { window._showScreen(this.dataset.screen); });
+});
+</script>
+<script src="careers.js"></script>
+<script src="game.js"></script>
+
+</body>
+</html>

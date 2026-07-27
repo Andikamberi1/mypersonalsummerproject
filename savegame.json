@@ -1,0 +1,59 @@
+{
+  "player": {
+    "name": "a",
+    "age": 18,
+    "education": "High School Diploma",
+    "career_id": "sales_rep",
+    "career_title": "Sales Representative",
+    "department": "Sales",
+    "location_id": "office",
+    "salary": 45000,
+    "experience_years": 0.46800000000000036,
+    "experience_points": 262.3299262538926,
+    "level": 4,
+    "balance": 15897.979272989429,
+    "skills": {
+      "Assembly": 0,
+      "Quality Inspection": 0,
+      "Machine Operation": 0,
+      "Forklift Operation": 0,
+      "Inventory Management": 0,
+      "Commercial Driving": 0,
+      "Crane Operation": 0,
+      "Welding": 0,
+      "Carpentry": 0,
+      "Electrical": 0,
+      "Negotiation": 0,
+      "Marketing": 0,
+      "HR Management": 0,
+      "Engineering": 0,
+      "Architecture": 0,
+      "Project Management": 0,
+      "Leadership": 0,
+      "Strategy": 0,
+      "Finance": 0
+    },
+    "achievements": [],
+    "completed_contracts": 0,
+    "reputation": 0,
+    "promotions": 0,
+    "days_worked": 117,
+    "current_phase": "world_map",
+    "company_stats": {
+      "reputation": 54.31164963126942,
+      "bank_balance": 5000000,
+      "employees": 120,
+      "active_contracts": 8,
+      "factory_output": 500,
+      "market_share": 12.5,
+      "expansion_level": 1
+    }
+  },
+  "day": 118,
+  "time_of_day": 9.0,
+  "unlocked_careers": [
+    "sales_rep",
+    "factory_worker",
+    "forklift_operator"
+  ]
+}
