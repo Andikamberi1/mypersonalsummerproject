@@ -10,26 +10,42 @@ TITLE = "InstaBuilt: Modular Construction Simulator"
 
 # ── Colors ──
 class C:
-    BG        = (18, 22, 28)       # dark charcoal
-    SURFACE   = (28, 33, 41)       # card bg
-    SURFACE2  = (38, 44, 54)       # alt card bg
-    BORDER    = (48, 55, 68)       # subtle border
-    ACCENT    = (0, 174, 239)      # instabuilt blue
-    ACCENT2   = (255, 140, 0)      # orange
-    GREEN     = (46, 204, 113)
-    RED       = (231, 76, 60)
-    YELLOW    = (241, 196, 15)
-    PURPLE    = (155, 89, 182)
-    WHITE     = (236, 240, 241)
-    TEXT      = (200, 210, 220)
-    DIM       = (100, 110, 125)
-    ORANGE    = (243, 156, 18)
-    HEADER    = (13, 17, 23)       # top bar
-    FOOTER    = (13, 17, 23)
-    STEEL     = (149, 165, 166)
-    CONCRETE  = (189, 195, 199)
-    WOOD      = (160, 110, 60)
-    GLASS     = (133, 193, 233)
+    # Base — earthy green-brown slate
+    BG        = (28, 32, 26)       # dark forest floor
+    SURFACE   = (40, 44, 36)       # mossy card
+    SURFACE2  = (50, 55, 45)       # raised earth
+    BORDER    = (62, 68, 56)       # twig edge
+    
+    # Primary brand
+    ACCENT    = (180, 140, 60)     # warm bronze/copper
+    ACCENT2   = (80, 140, 60)      # forest green
+    
+    # Semantic
+    GREEN     = (76, 175, 80)      # leaf green
+    RED       = (200, 70, 50)      # clay red
+    YELLOW    = (220, 190, 40)     # golden straw
+    PURPLE    = (130, 90, 160)     # twilight
+    
+    # Text
+    WHITE     = (240, 242, 235)    # cream
+    TEXT      = (210, 215, 200)    # parchment
+    DIM       = (130, 140, 120)    # sage
+    MUTED     = (90, 98, 85)       # bark
+    
+    # Accents
+    ORANGE    = (200, 120, 40)     # clay orange
+    GOLD      = (210, 170, 60)     # harvest gold
+    
+    # Panels & chrome
+    HEADER    = (24, 28, 20)       # dark canopy
+    FOOTER    = (24, 28, 20)       # dark canopy
+    HEADER_ACCENT = (44, 50, 38)   # canopy highlight
+    
+    # Materials
+    STEEL     = (140, 150, 130)    # weathered metal
+    CONCRETE  = (165, 160, 145)    # stone
+    WOOD      = (140, 100, 55)     # oak
+    GLASS     = (130, 180, 150)    # tinted green
 
 # ── Game Phases ──
 class Phase(Enum):
@@ -230,7 +246,8 @@ CAREERS: Dict[str, Career] = {
             ("Master Electrician", 4, 65000),
             ("Electrical Supervisor", 7, 82000),
             ("MEP Coordinator", 10, 105000),
-        ]
+        ],
+        unlock_cost=4000, unlock_promotions=0, unlock_level=3,
     ),
     # ── Office Careers ──
     "sales_rep": Career(
@@ -296,7 +313,8 @@ CAREERS: Dict[str, Career] = {
             ("Senior HR Manager", 3, 72000),
             ("HR Director", 7, 95000),
             ("Chief People Officer", 12, 150000),
-        ]
+        ],
+        unlock_cost=5000, unlock_promotions=0, unlock_level=4,
     ),
     # ── Professional Careers ──
     "engineer": Career(

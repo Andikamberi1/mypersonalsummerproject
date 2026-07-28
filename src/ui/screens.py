@@ -49,27 +49,44 @@ class MainMenu(Screen):
             self.help_visible = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
-        cx, cy = SCREEN_W // 2, SCREEN_H // 2
+        w, h = SCREEN_W, SCREEN_H
+        cx, cy = w // 2, h // 2
 
-        # Animated background grid
-        for i in range(0, SCREEN_W, 60):
-            for j in range(0, SCREEN_H, 60):
-                alpha = abs(math.sin(self.anim_t + i*0.01 + j*0.01)) * 0.06
-                pygame.draw.rect(screen, (*C.ACCENT, int(alpha*255)), 
-                                 (i, j, 58, 58), 1)
+        # Background image
+        import os
+        bg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "mainmenu_bg.png")
+        if os.path.exists(bg_path):
+            try:
+                bg_img = pygame.image.load(bg_path).convert()
+                screen.blit(pygame.transform.smoothscale(bg_img, (w, h)), (0, 0))
+                pale = pygame.Surface((w, h), pygame.SRCALPHA)
+                pale.fill((255, 255, 255, 160))
+                screen.blit(pale, (0, 0))
+            except:
+                screen.fill(C.BG)
+        else:
+            screen.fill(C.BG)
 
-        # Title
-        title_font = _get_font(72, bold=True)
-        title = title_font.render("INSTABUILT", True, C.WHITE)
-        subtitle_font = _get_font(24)
+        # Logo image
+        import os
+        logo_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "logo.png")
+        if os.path.exists(logo_path):
+            try:
+                logo = pygame.image.load(logo_path).convert_alpha()
+                lw = min(logo.get_width(), 380)
+                lh = int(logo.get_height() * lw / logo.get_width())
+                logo_scaled = pygame.transform.smoothscale(logo, (lw, lh))
+                screen.blit(logo_scaled, logo_scaled.get_rect(center=(cx, cy-190)))
+            except: pass
+
+        # Subtitle
+        subtitle_font = _get_font(22)
         subtitle = subtitle_font.render("Modular Construction Simulator", True, C.ACCENT)
-        screen.blit(title, title.get_rect(center=(cx, cy-180)))
-        screen.blit(subtitle, subtitle.get_rect(center=(cx, cy-120)))
+        screen.blit(subtitle, subtitle.get_rect(center=(cx, cy-80)))
 
         # Company tagline
         tag = _get_font(16).render("BUILD THE FUTURE. MODULE BY MODULE.", True, C.DIM)
-        screen.blit(tag, tag.get_rect(center=(cx, cy-85)))
+        screen.blit(tag, tag.get_rect(center=(cx, cy-52)))
 
         # Stats if continuing
         if state.player.name:
@@ -113,134 +130,121 @@ class MainMenu(Screen):
 class JobApplication(Screen):
     def __init__(self, game):
         super().__init__(game)
-        cx = SCREEN_W // 2
-        self.panel = Panel(cx-380, 40, 760, 640, C.SURFACE)
-        self.name_input = TextInput(cx-150, 140, 300, 40, "Enter your name...")
-        self.age_input = TextInput(cx-150, 200, 120, 40, "Age (18-65)")
+        self.name_input = TextInput(SCREEN_W//2 - 150, 175, 300, 42, "Enter your name...")
+        self.age_input = TextInput(SCREEN_W//2 - 150, 235, 120, 42, "Age")
         self.edu_choices = ["High School Diploma", "Associate's Degree", "Bachelor's Degree", 
-                            "Master's Degree", "Trade School / Certification", "MBA"]
+                            "Trade School / Certification"]
         self.edu_idx = 0
         self.edu_btns = []
         for i, edu in enumerate(self.edu_choices):
-            y = 260 + (i % 3) * 36
-            x = cx - 300 + (i // 3) * 300
-            self.edu_btns.append(Button(x, y, 280, 30, edu, C.SURFACE2, font_size=13,
-                                        callback=lambda e=i: setattr(self, 'edu_idx', e)))
-        # Career list
-        self.career_scroll = 0
+            self.edu_btns.append(Button(
+                SCREEN_W//2 - 280 + (i % 2) * 280, 295 + (i // 2) * 36, 270, 30,
+                edu, C.SURFACE2, font_size=13,
+                callback=lambda e=i: setattr(self, 'edu_idx', e)))
+        
         self.career_list = [(cid, c) for cid, c in CAREERS.items() if cid in state.unlocked_careers]
         if not self.career_list:
-            self.career_list = [("factory_worker", CAREERS["factory_worker"])]  # fallback
+            self.career_list = [("factory_worker", CAREERS["factory_worker"])]
         self.selected_career_idx = 0
-        self.apply_btn = Button(cx-100, 610, 200, 50, "Submit Application", C.GREEN,
+        self.career_scroll = 0
+        
+        self.apply_btn = Button(SCREEN_W//2 - 120, SCREEN_H - 75, 240, 50, "Apply Now!", C.GREEN,
                                 callback=self._submit)
-        self.back_btn = Button(20, 20, 100, 35, "Back", C.RED, font_size=16,
+        self.back_btn = Button(30, 30, 90, 35, "← Back", C.RED, font_size=15,
                                callback=lambda: game.set_phase(Phase.MAIN_MENU))
         self.error_msg = ""
 
     def _submit(self):
         name = self.name_input.text.strip()
         if not name:
-            self.error_msg = "Please enter your name"
-            return
+            self.error_msg = "Please enter your name"; return
         try:
             age = int(self.age_input.text)
             if age < 18 or age > 65:
-                self.error_msg = "Age must be 18-65"
-                return
+                self.error_msg = "Age must be 18-65"; return
         except:
-            self.error_msg = "Please enter a valid age"
-            return
+            self.error_msg = "Enter a valid age (18-65)"; return
         education = self.edu_choices[self.edu_idx]
         career_id = self.career_list[self.selected_career_idx][0]
-        state.apply_for_job(name, age, education, career_id)
-        state.save()
-        self.game.set_phase(Phase.WORLD_MAP)
+        if state.apply_for_job(name, age, education, career_id):
+            state.save()
+            self.game.set_phase(Phase.WORLD_MAP)
+        else:
+            self.error_msg = "Failed to apply — try again"
 
     def handle_event(self, event):
         self.name_input.handle_event(event)
         self.age_input.handle_event(event)
         self.apply_btn.handle_event(event)
         self.back_btn.handle_event(event)
-        for b in self.edu_btns:
-            b.handle_event(event)
+        for b in self.edu_btns: b.handle_event(event)
         if event.type == pygame.MOUSEWHEEL:
-            self.career_scroll = max(0, min(self.career_scroll - event.y * 30, 
-                                             max(0, len(self.career_list)*52 - 320)))
+            self.career_scroll = max(0, min(self.career_scroll - event.y * 35,
+                                             max(0, len(self.career_list)*58 - 180)))
         if event.type == pygame.MOUSEBUTTONDOWN:
             mx, my = event.pos
-            # Career click
             for i in range(len(self.career_list)):
-                ry = 100 + i*52 - self.career_scroll
-                if 30 < mx < 730 and ry < my < ry+48:
-                    self.selected_career_idx = i
-                    self.error_msg = ""
+                ry = 395 + i*58 - self.career_scroll
+                if SCREEN_W//2 - 380 < mx < SCREEN_W//2 + 380 and ry < my < ry+52:
+                    self.selected_career_idx = i; self.error_msg = ""
 
     def draw(self, screen):
         screen.fill(C.BG)
-        cx = SCREEN_W // 2
-        self.panel.draw(screen)
-        # Header
-        hdr = _get_font(28, bold=True).render("📋 Job Application — InstaBuilt Industries", True, C.WHITE)
-        screen.blit(hdr, (cx-350, 55))
+        w, h = SCREEN_W, SCREEN_H
+        # Header banner
+        pygame.draw.rect(screen, C.HEADER, (0, 0, w, 90))
+        Label(w//2, 25, "📋 INSTABUILT INDUSTRIES", C.WHITE, 26, True, True).draw(screen)
+        Label(w//2, 58, "Job Application — Start Your Career", C.ACCENT, 15, center=True).draw(screen)
 
-        # Form fields
-        Label(cx-340, 148, "Full Name:", font_size=16).draw(screen)
+        # Form panel
+        px, py = w//2 - 390, 105
+        pw, ph = 780, h - 180
+        pygame.draw.rect(screen, C.SURFACE, (px, py, pw, ph), border_radius=12)
+        pygame.draw.rect(screen, C.BORDER, (px, py, pw, ph), 2, border_radius=12)
+
+        # Personal info
+        Label(px + 25, py + 20, "👤 ABOUT YOU", C.ACCENT, 16, True).draw(screen)
+        Label(px + 30, py + 55, "Full Name:", font_size=14).draw(screen)
+        self.name_input.rect.x = px + 30
+        self.name_input.rect.y = py + 76
         self.name_input.draw(screen)
-        Label(cx-340, 208, "Age:", font_size=16).draw(screen)
+
+        Label(px + 340, py + 55, "Age (18-65):", font_size=14).draw(screen)
+        self.age_input.rect.x = px + 340
+        self.age_input.rect.y = py + 76
         self.age_input.draw(screen)
-        Label(cx-340, 235, "Education:", font_size=16).draw(screen)
+
+        Label(px + 25, py + 130, "Education:", font_size=14).draw(screen)
         for i, b in enumerate(self.edu_btns):
+            b.rect.x = px + 30 + (i % 2) * 270
+            b.rect.y = py + 155 + (i // 2) * 36
             b.color = C.ACCENT if i == self.edu_idx else C.SURFACE2
             b.draw(screen)
 
-        # Career selection
-        Label(cx-340, 328, "Choose Your Career Path:", font_size=18, bold=True).draw(screen)
-        
-        # Career list with clipping
-        clip_rect = pygame.Rect(30, 358, 760, 330)
-        screen.set_clip(clip_rect)
+        # Career picker
+        Label(px + 25, py + 240, "🎯 CHOOSE YOUR CAREER", C.ACCENT, 16, True).draw(screen)
+        clip = pygame.Rect(px + 15, py + 272, pw - 30, 200)
+        screen.set_clip(clip)
         for i, (cid, career) in enumerate(self.career_list):
-            y = 362 + i*52 - self.career_scroll
-            if y < 320 or y > 660: continue
+            ry = py + 275 + i*58 - self.career_scroll
+            if ry < py + 250 or ry > py + 480: continue
             is_sel = i == self.selected_career_idx
-            bg_color = C.ACCENT if is_sel else C.SURFACE2
-            row = pygame.Rect(35, y, 670, 48)
-            pygame.draw.rect(screen, bg_color, row, border_radius=6)
-            if is_sel:
-                pygame.draw.rect(screen, C.WHITE, row, 2, border_radius=6)
-            # Career info
-            dept_color = DEPT_COLORS.get(career.department, C.DIM)
-            Label(50, y+2, career.title, C.WHITE, font_size=17, bold=True).draw(screen)
-            Label(50, y+24, f"{career.department} • {career.location} • ", C.DIM, font_size=13).draw(screen)
-            Label(50 + _get_font(13).size(f"{career.department} • {career.location} • ")[0], y+24,
-                  f"${career.salary_base:,}/yr", dept_color, font_size=13, bold=True).draw(screen)
-            # Career icon based on type
-            icons = {"assembly_line":"🔧","forklift_puzzle":"🏗️","delivery_route":"🚛",
-                     "crane_precision":"🏗️","welding_skill":"⚡","carpentry_blueprint":"🪚",
-                     "circuit_puzzle":"⚡","sales_negotiation":"💼","campaign_manager":"📊",
-                     "people_management":"👥","engineering_design":"⚙️","design_studio":"🎨",
-                     "project_management":"📋"}
-            icon = icons.get(career.gameplay_type, "📌")
-            Label(670, y+12, icon, font_size=22).draw(screen)
-        
-        # Scrollbar
-        max_scroll = max(0, len(self.career_list)*52 - 335)
-        if max_scroll > 0:
-            bar_h = max(30, 335 * 335 / (len(self.career_list)*52))
-            bar_y = 358 + (self.career_scroll / max_scroll) * (335 - bar_h)
-            pygame.draw.rect(screen, C.BORDER, (745, bar_y, 6, bar_h), border_radius=3)
+            bg = C.ACCENT if is_sel else C.SURFACE2
+            row = pygame.Rect(px + 20, ry, pw - 40, 52)
+            pygame.draw.rect(screen, bg, row, border_radius=8)
+            if is_sel: pygame.draw.rect(screen, C.WHITE, row, 2, border_radius=8)
+            dept_c = DEPT_COLORS.get(career.department, C.DIM)
+            Label(px + 35, ry + 5, career.title, C.WHITE, 17, True).draw(screen)
+            Label(px + 35, ry + 28, f"{career.department}  •  ${career.salary_base:,}/yr", dept_c, 13).draw(screen)
+            Label(px + pw - 60, ry + 12, f"[{i+1}]", C.DIM, 14).draw(screen)
         screen.set_clip(None)
 
-        # Selected career detail
-        if self.career_list:
-            career = self.career_list[self.selected_career_idx][1]
-            det_y = 358 + 335 + 10 if len(self.career_list)*52 > 335 else 358 + min(len(self.career_list), 7)*52 + 10
+        # Career count
+        Label(px + pw//2, py + 480, f"Showing {len(self.career_list)} starter career(s)", C.DIM, 12, center=True).draw(screen)
 
         # Error
         if self.error_msg:
-            err = _get_font(16).render(self.error_msg, True, C.RED)
-            screen.blit(err, (cx-100, 680))
+            Label(w//2, h - 85, self.error_msg, C.RED, 14, center=True).draw(screen)
 
         self.apply_btn.draw(screen)
         self.back_btn.draw(screen)
@@ -256,6 +260,7 @@ class WorldMap(Screen):
         self.show_career_shop = False
         self.show_multiplayer = False
         self.career_shop_scroll = 0
+        self.career_shop_sel = 0
         self.mp_session_code = ""
         self.mp_typing = False
 
@@ -263,6 +268,8 @@ class WorldMap(Screen):
         from ..renderer3d import CityRenderer
         self.city = CityRenderer(game.w, game.h - 160)
         self._last_hover_building = None
+        self.show_difficulty = False
+        self.pending_travel_loc = None
 
         # ── Race ──
         try:
@@ -276,6 +283,8 @@ class WorldMap(Screen):
     # ── events ──
 
     def handle_event(self, event):
+        if self.show_difficulty:
+            self._handle_difficulty_event(event); return
         if self.show_career_shop:
             self._handle_career_shop_event(event); return
         if self.show_multiplayer:
@@ -297,7 +306,8 @@ class WorldMap(Screen):
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
                 if self.hovered_loc:
-                    self._travel_to(self.hovered_loc)
+                    self.pending_travel_loc = self.hovered_loc
+                    self.show_difficulty = True
 
         if event.type == pygame.KEYDOWN:
             k = event.key
@@ -308,19 +318,59 @@ class WorldMap(Screen):
             elif k == pygame.K_m: self.show_multiplayer = True
 
     def _handle_career_shop_event(self, event):
+        careers_list = [(cid, c) for cid, c in CAREERS.items()]
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE or event.key == pygame.K_c:
                 self.show_career_shop = False
-            elif pygame.K_1 <= event.key <= pygame.K_9:
-                idx = event.key - pygame.K_1
-                careers_list = [(cid, c) for cid, c in CAREERS.items()]
-                if idx < len(careers_list):
+            elif event.key == pygame.K_DOWN:
+                self.career_shop_sel = min(self.career_shop_sel + 1, len(careers_list) - 1)
+                # Auto-scroll to keep selection visible
+                row_y = self.career_shop_sel * 48
+                if row_y > self.career_shop_scroll + 350:
+                    self.career_shop_scroll = row_y - 350
+                if row_y < self.career_shop_scroll:
+                    self.career_shop_scroll = row_y
+            elif event.key == pygame.K_UP:
+                self.career_shop_sel = max(self.career_shop_sel - 1, 0)
+                row_y = self.career_shop_sel * 48
+                if row_y < self.career_shop_scroll:
+                    self.career_shop_scroll = row_y
+            elif event.key == pygame.K_RETURN:
+                idx = self.career_shop_sel
+                if 0 <= idx < len(careers_list):
                     cid, career = careers_list[idx]
                     if cid in state.unlocked_careers:
                         state.switch_career(cid)
                         self.show_career_shop = False
                     else:
                         state.buy_career_unlock(cid)
+            elif pygame.K_1 <= event.key <= pygame.K_9:
+                idx = event.key - pygame.K_1
+                if idx < len(careers_list):
+                    self.career_shop_sel = idx
+                    cid, career = careers_list[idx]
+                    if cid in state.unlocked_careers:
+                        state.switch_career(cid)
+                        self.show_career_shop = False
+                    else:
+                        state.buy_career_unlock(cid)
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            mx, my = event.pos
+            w, h = self.game.w, self.game.h
+            pw, ph = 700, 520
+            px, py = (w - pw) // 2, (h - ph) // 2
+            for i in range(len(careers_list)):
+                ry = py + 68 + i * 48 - self.career_shop_scroll
+                row_rect = pygame.Rect(px + 20, ry, pw - 40, 44)
+                if row_rect.collidepoint(mx, my):
+                    self.career_shop_sel = i
+                    cid, career = careers_list[i]
+                    if cid in state.unlocked_careers:
+                        state.switch_career(cid)
+                        self.show_career_shop = False
+                    else:
+                        state.buy_career_unlock(cid)
+                    break
         if event.type == pygame.MOUSEWHEEL:
             self.career_shop_scroll = max(0, self.career_shop_scroll - event.y * 30)
 
@@ -329,27 +379,142 @@ class WorldMap(Screen):
             if event.key == pygame.K_ESCAPE or event.key == pygame.K_m:
                 self.show_multiplayer = False; self.mp_typing = False
             elif event.key == pygame.K_h:
-                try:
-                    from ..multiplayer import mp
-                    code = mp.create_session()
-                    if code:
-                        state.add_notification(f"🌐 Session created! Code: {code}")
-                        self.mp_session_code = code
-                except: state.add_notification("📡 Offline")
+                self._host_session()
             elif event.key == pygame.K_j:
-                try:
-                    from ..multiplayer import mp
-                    if mp.join_session(self.mp_session_code):
-                        state.add_notification(f"🌐 Joined session {self.mp_session_code}!")
-                except: state.add_notification("📡 Offline")
+                self._join_session()
+            elif event.key == pygame.K_k:
+                self._try_connect()
             elif event.key == pygame.K_BACKSPACE and self.mp_typing:
                 self.mp_session_code = self.mp_session_code[:-1]
             elif self.mp_typing and event.unicode.isalnum():
                 self.mp_session_code = (self.mp_session_code + event.unicode.upper())[:6]
         if event.type == pygame.MOUSEBUTTONDOWN:
-            self.mp_typing = False  # click away to stop typing
+            mx, my = event.pos
+            w, h = self.game.w, self.game.h
+            pw, ph = 620, 440
+            px, py = (w - pw) // 2, (h - ph) // 2
+            lx = px + 25
+            host_rect = pygame.Rect(lx + 45, py + 200, 180, 38)
+            rx_panel = px + 320
+            join_rect = pygame.Rect(rx_panel + 45, py + 200, 180, 38)
+            code_rect = pygame.Rect(rx_panel + 40, py + 110, 190, 46)
+            # Connect button — centered at bottom
+            conn_rect = pygame.Rect(px + pw//2 - 100, py + ph - 58, 200, 36)
+            
+            if host_rect.collidepoint(mx, my):
+                self._host_session()
+            elif join_rect.collidepoint(mx, my):
+                self._join_session()
+            elif conn_rect.collidepoint(mx, my):
+                self._try_connect()
+            elif code_rect.collidepoint(mx, my):
+                self.mp_typing = True
+            else:
+                self.mp_typing = False
+
+    def _host_session(self):
+        import random, string
+        # Always generate a local code (works offline too)
+        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+        self.mp_session_code = code
+        
+        # Try Supabase registration + session creation
+        online = False
+        try:
+            from ..multiplayer import mp
+            if not mp.player_id:
+                mp.register_player(
+                    state.player.name, state.player.career_title,
+                    state.player.salary, state.player.level, state.player.balance
+                )
+            if mp.player_id:
+                remote_code = mp.create_session()
+                if remote_code:
+                    self.mp_session_code = remote_code
+                    online = True
+        except Exception as e:
+            pass  # fall back to local code
+        
+        if online:
+            state.add_notification(f"🌐 ONLINE session: {self.mp_session_code}")
+        else:
+            state.add_notification(f"🏠 LOCAL session: {self.mp_session_code} (offline mode)")
+
+    def _join_session(self):
+        code = self.mp_session_code.strip().upper()
+        if not code or len(code) < 4:
+            state.add_notification("❌ Enter a valid 4-6 character session code")
+            return
+        
+        online = False
+        try:
+            from ..multiplayer import mp
+            if not mp.player_id:
+                mp.register_player(
+                    state.player.name, state.player.career_title,
+                    state.player.salary, state.player.level, state.player.balance
+                )
+            if mp.join_session(code):
+                online = True
+        except:
+            pass
+        
+        if online:
+            state.add_notification(f"🌐 Joined session: {code}")
+        else:
+            state.add_notification(f"🏠 Joined LOCAL session: {code}")
+
+    def _try_connect(self):
+        """Attempt to contact Supabase and go online."""
+        try:
+            from ..multiplayer import mp
+            if mp.try_connect():
+                state.add_notification("🌐 Connected to Supabase! Online mode active.")
+                # Register player now that we're online
+                mp.register_player(
+                    state.player.name, state.player.career_title,
+                    state.player.salary, state.player.level, state.player.balance
+                )
+            else:
+                state.add_notification(f"📡 Still offline — {mp.last_error[:60]}")
+        except Exception as e:
+            state.add_notification(f"📡 Offline — {str(e)[:50]}")
 
     # ── actions ──
+
+    def _handle_difficulty_event(self, event):
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                self.show_difficulty = False; self.pending_travel_loc = None
+            elif event.key == pygame.K_1:
+                state.difficulty = "easy"; self._do_travel()
+            elif event.key == pygame.K_2:
+                state.difficulty = "medium"; self._do_travel()
+            elif event.key == pygame.K_3:
+                state.difficulty = "hard"; self._do_travel()
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            mx, my = event.pos
+            w, h = self.game.w, self.game.h
+            # Three difficulty buttons
+            bw, bh = 180, 55
+            bx = w//2 - bw//2
+            for i, (diff, label, color) in enumerate([
+                ("easy", "1 — EASY (1.5x pay)", C.GREEN),
+                ("medium", "2 — MEDIUM (3x pay)", C.ACCENT),
+                ("hard", "3 — HARD (6x pay)", C.RED),
+            ]):
+                by = h//2 - 70 + i * 65
+                if bx < mx < bx+bw and by < my < by+bh:
+                    state.difficulty = diff; self._do_travel()
+                    break
+
+    def _do_travel(self):
+        if self.pending_travel_loc:
+            state.player.location_id = self.pending_travel_loc
+            state.add_notification(f"📍 {LOCATIONS[self.pending_travel_loc]['name']} ({state.difficulty.upper()})")
+            self.show_difficulty = False
+            self.pending_travel_loc = None
+            self.game.set_phase(Phase.CAREER_PLAY)
 
     def _travel_to(self, lid):
         state.player.location_id = lid
@@ -469,6 +634,10 @@ class WorldMap(Screen):
         for i, n in enumerate(reversed(state.notifications[-5:])):
             Label(15, by+85+i*16, n, C.YELLOW, 10).draw(screen)
 
+        # ── Difficulty overlay ──
+        if self.show_difficulty:
+            self._draw_difficulty(screen)
+
         # ── Career Shop overlay ──
         if self.show_career_shop:
             self._draw_career_shop(screen)
@@ -476,6 +645,36 @@ class WorldMap(Screen):
         # ── Multiplayer overlay ──
         if self.show_multiplayer:
             self._draw_multiplayer(screen)
+
+    # ── Difficulty Selector ──
+
+    def _draw_difficulty(self, screen):
+        w, h = self.game.w, self.game.h
+        dim = pygame.Surface((w,h),pygame.SRCALPHA); dim.fill((0,0,0,180))
+        screen.blit(dim,(0,0))
+        pw,ph = 340,280; px,py = (w-pw)//2, (h-ph)//2
+        pygame.draw.rect(screen,C.SURFACE,(px,py,pw,ph),border_radius=14)
+        pygame.draw.rect(screen,C.GOLD,(px,py,pw,ph),3,border_radius=14)
+        Label(px+pw//2,py+18,"⚡ CHOOSE DIFFICULTY",C.WHITE,20,True,True).draw(screen)
+        
+        loc_name = LOCATIONS.get(self.pending_travel_loc,{}).get('name','Workplace') if self.pending_travel_loc else 'Workplace'
+        Label(px+pw//2,py+45,f"Traveling to: {loc_name}",C.DIM,13,center=True).draw(screen)
+        
+        diffs = [
+            ("EASY — 1.5x pay, 2x XP", C.GREEN, "1"),
+            ("MEDIUM — 3x pay, 5x XP", C.ACCENT, "2"),
+            ("HARD — 6x pay, 10x XP", C.RED, "3"),
+        ]
+        for i,(label,color,key) in enumerate(diffs):
+            by = py+75+i*52
+            bg = color if state.difficulty==label.split(" —")[0].lower() else C.SURFACE2
+            btn = pygame.Rect(px+20,by,pw-40,44)
+            pygame.draw.rect(screen,bg,btn,border_radius=8)
+            pygame.draw.rect(screen,color,btn,2,border_radius=8)
+            Label(px+35,by+8,f"[{key}]",C.WHITE,16,True).draw(screen)
+            Label(px+65,by+8,label,C.WHITE,14).draw(screen)
+        
+        Label(px+pw//2,py+ph-25,"ESC to cancel",C.DIM,11,center=True).draw(screen)
 
     # ── Career Shop ──
 
@@ -490,7 +689,7 @@ class WorldMap(Screen):
         pygame.draw.rect(screen, C.SURFACE, (px, py, pw, ph), border_radius=12)
         pygame.draw.rect(screen, C.ACCENT, (px, py, pw, ph), 3, border_radius=12)
         Label(px+pw//2, py+15, "🏢 CAREER CENTER", C.WHITE, 22, True, True).draw(screen)
-        Label(px+pw//2, py+42, "Press 1-9 to switch/buy | Costs come from your salary | ESC to close",
+        Label(px+pw//2, py+42, "UP/DOWN: Navigate  ENTER/Click: Select  1-9: Quick  ESC: Close",
               C.DIM, 13, center=True).draw(screen)
 
         # Career list
@@ -502,14 +701,18 @@ class WorldMap(Screen):
             if ry < py+50 or ry > py+ph-20: continue
             unlocked = cid in state.unlocked_careers
             can_buy = not unlocked and state.is_career_unlocked(cid)
-            bg = C.GREEN if cid == state.player.career_id else \
-                 C.SURFACE2 if unlocked else C.SURFACE2
+            is_sel = i == self.career_shop_sel
+            is_active = cid == state.player.career_id
+            bg = C.ACCENT if is_sel else (C.GREEN if is_active else C.SURFACE2)
             row = pygame.Rect(px+20, ry, pw-40, 44)
             pygame.draw.rect(screen, bg, row, border_radius=6)
-            if cid == state.player.career_id:
+            if is_active:
                 pygame.draw.rect(screen, C.GREEN, row, 2, border_radius=6)
+            if is_sel:
+                pygame.draw.rect(screen, C.WHITE, row, 3, border_radius=6)
             dept_c = DEPT_COLORS.get(c.department, C.DIM)
-            Label(px+35, ry+4, f"[{i+1}]", C.ACCENT, 14, True).draw(screen)
+            key_hint = f"[{i+1}]" if i < 9 else ">"
+            Label(px+35, ry+4, key_hint, C.ACCENT, 14, True).draw(screen)
             Label(px+70, ry+4, c.title, C.WHITE, 15, True).draw(screen)
             Label(px+70, ry+24, f"{c.department} • ${c.salary_base:,}/yr", dept_c, 12).draw(screen)
             if unlocked:
@@ -608,22 +811,23 @@ class WorldMap(Screen):
         if len(players) == 1 and len(players) < 2:
             Label(lx + 15, ply + 50, "No other players yet — invite friends!", C.DIM, 12).draw(screen)
 
-        # ── Online status ──
-        online_text = "📡 OFFLINE MODE"
+        # ── Online status + Connect button ──
+        pw, ph = 620, 440
+        px, py = (w - pw) // 2, (h - ph) // 2
+        online_text = "📡 OFFLINE MODE — Press K or click below to connect"
         online_color = C.RED
+        btn_color = C.GREEN
+        btn_label = "K — CONNECT TO SUPABASE"
         try:
             from ..multiplayer import mp
             if mp.online:
-                online_text = "🌐 CONNECTED — Supabase online"
+                online_text = "🌐 ONLINE — Connected to Supabase"
                 online_color = C.GREEN
+                btn_color = C.DIM
+                btn_label = "✓ CONNECTED"
         except: pass
-        Label(px + pw//2, py + ph - 18, online_text, online_color, 12, center=True).draw(screen)
+        Label(px + pw//2, py + ph - 40, online_text, online_color, 12, center=True).draw(screen)
+        conn_btn = Button(px + pw//2 - 100, py + ph - 58, 200, 36, btn_label, btn_color, font_size=13)
+        conn_btn.draw(screen)
 
-        # Close hint
-        Label(px + pw//2, py + ph - 38, "Press ESC or M to close", C.DIM, 11, center=True).draw(screen)
-
-        # Check code-area click
-        if pygame.mouse.get_pressed()[0]:
-            mx, my = pygame.mouse.get_pos()
-            if rx_panel + 35 < mx < rx_panel + 235 and py + 108 < my < py + 158:
-                self.mp_typing = True
+        Label(px + pw//2, py + ph - 70, "ESC to close  |  H=Host  J=Join  K=Connect", C.DIM, 10, center=True).draw(screen)

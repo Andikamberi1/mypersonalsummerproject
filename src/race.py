@@ -125,6 +125,10 @@ class RaceSystem:
         if not self.last_winner:
             self.last_winner = ranked[0].name if ranked else "Nobody"
         
+        # ── Auto-unlock next career for the winner ──
+        if self.player_boost > 0:
+            self._award_next_career()
+        
         # Reset counters for next race
         for entry in self.entries.values():
             entry.minigames_done = 0
@@ -140,6 +144,20 @@ class RaceSystem:
         """Current race standings for HUD display."""
         ranked = sorted(self.entries.values(), key=lambda e: -e.minigames_done)
         return ranked[:8]
+
+    def _award_next_career(self):
+        """Auto-unlock the next best locked career for the winning player."""
+        try:
+            from .constants import CAREERS
+            from .state import state
+            sorted_careers = sorted(CAREERS.items(), key=lambda x: x[1].unlock_level)
+            for cid, career in sorted_careers:
+                if cid not in state.unlocked_careers:
+                    state.unlocked_careers.add(cid)
+                    state.add_notification(f"🏆 RACE REWARD: {career.title} unlocked!")
+                    return
+        except ImportError:
+            pass
     
     def get_status_text(self):
         """One-line status for HUD showing completion-based progress."""

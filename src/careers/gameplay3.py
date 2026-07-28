@@ -5,6 +5,7 @@ import random
 from ..constants import *
 from ..state import state
 from ..ui.components import Button, Panel, Label, ProgressBar, _get_font
+from .bg import get_minigame_bg
 
 # ═══════════════════════════════════════════════
 # ELECTRICIAN — Circuit Puzzle
@@ -138,7 +139,8 @@ class CircuitPuzzleScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"⚡ {self.career.title} — Wiring Panel", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
@@ -357,7 +359,8 @@ class SalesNegotiationScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"💼 {self.career.title} — Sales Floor", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
@@ -523,7 +526,8 @@ class CampaignManagerScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"📊 {self.career.title} — Marketing Dashboard", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
@@ -629,7 +633,8 @@ class PeopleManagementScreen:
             state.promote(); state.save(); self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG); self._draw_hud(screen)
+        bg = get_minigame_bg(self.game.w, self.game.h) if hasattr(self, "game") and self.game else None
+        screen.blit(bg, (0,0)) if bg else screen.fill(C.BG); self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"👥 {self.career.title} — HR Office", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
         if not self.shift_active: self.work_btn.draw(screen); self.back_btn.draw(screen); return
@@ -698,7 +703,8 @@ class EngineeringDesignScreen:
             state.promote(); state.save(); self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG); self._draw_hud(screen)
+        bg = get_minigame_bg(self.game.w, self.game.h) if hasattr(self, "game") and self.game else None
+        screen.blit(bg, (0,0)) if bg else screen.fill(C.BG); self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"⚙️ {self.career.title} — Structural Lab", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
         if not self.shift_active: self.work_btn.draw(screen); self.back_btn.draw(screen); return
@@ -778,7 +784,8 @@ class DesignStudioScreen:
             state.promote(); state.save(); self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG); self._draw_hud(screen)
+        bg = get_minigame_bg(self.game.w, self.game.h) if hasattr(self, "game") and self.game else None
+        screen.blit(bg, (0,0)) if bg else screen.fill(C.BG); self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"🎨 {self.career.title} — Design Studio", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
         if not self.shift_active: self.work_btn.draw(screen); self.back_btn.draw(screen); return
@@ -872,7 +879,8 @@ class ProjectManagementScreen:
             state.promote(); state.save(); self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG); self._draw_hud(screen)
+        bg = get_minigame_bg(self.game.w, self.game.h) if hasattr(self, "game") and self.game else None
+        screen.blit(bg, (0,0)) if bg else screen.fill(C.BG); self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"📋 {self.career.title} — Project Dashboard", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
         if not self.shift_active: self.work_btn.draw(screen); self.back_btn.draw(screen); return
@@ -964,7 +972,8 @@ class CompanyStrategyScreen:
             state.promote(); state.save(); self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG); self._draw_hud(screen)
+        bg = get_minigame_bg(self.game.w, self.game.h) if hasattr(self, "game") and self.game else None
+        screen.blit(bg, (0,0)) if bg else screen.fill(C.BG); self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"🏢 {self.career.title} — Board Room", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
         if not self.shift_active: self.work_btn.draw(screen); self.back_btn.draw(screen); return

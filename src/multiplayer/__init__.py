@@ -78,8 +78,24 @@ class MultiplayerClient:
 
     # ── player sync ──
 
+    def try_connect(self):
+        """Probe Supabase to check connectivity. Sets self.online on success."""
+        try:
+            r = self.client.get(f"{SUPABASE_URL}/rest/v1/company_stats?id=eq.1",
+                               headers=HEADERS, timeout=4)
+            if r.status_code < 400:
+                self.online = True
+                return True
+            self.last_error = f"Connect failed: HTTP {r.status_code}"
+        except Exception as e:
+            self.last_error = f"Offline: {str(e)[:80]}"
+        self.online = False
+        return False
+
     def register_player(self, name, career_title, salary, level, balance):
         """Create or update player record. Returns player UUID on success."""
+        if not self.online:
+            return None  # don't try if we know we're offline
         data = {
             "name": name, "career_title": career_title,
             "salary": salary, "level": level, "balance": balance,

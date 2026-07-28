@@ -57,15 +57,13 @@ class GameState:
         self.unlocked_careers: set = {"factory_worker", "forklift_operator"}  # starters
 
     def is_career_unlocked(self, career_id: str) -> bool:
-        """Check if player meets unlock requirements."""
+        """Check if player meets unlock requirements (level + balance only)."""
         if career_id in self.unlocked_careers:
             return True
         career = CAREERS.get(career_id)
         if not career: return False
         p = self.player
-        return (p.level >= career.unlock_level and 
-                p.promotions >= career.unlock_promotions and
-                p.balance >= career.unlock_cost)
+        return p.level >= career.unlock_level and p.balance >= career.unlock_cost
 
     def buy_career_unlock(self, career_id: str) -> bool:
         """Spend salary to unlock a career. Returns True on success."""
@@ -115,10 +113,22 @@ class GameState:
         self.player.current_phase = "world_map"
         return True
 
+    # Difficulty multipliers: (pay_mult, xp_mult, perf_penalty)
+    DIFFICULTY = {
+        "easy":   (1.5,  2.0,  1.0),   # 1.5x pay, 2x xp, full perf
+        "medium": (3.0,  5.0,  0.9),   # 3x pay, 5x xp, slight perf hit
+        "hard":   (6.0, 10.0,  0.75),  # 6x pay, 10x xp, harder to get perfect
+    }
+    difficulty = "medium"
+
     def work_shift(self, performance: float):
         """Process a work shift. performance: 0.0 - 1.0"""
+        pay_mul, xp_mul, perf_mul = self.DIFFICULTY[self.difficulty]
+        effective_perf = performance * perf_mul
+        xp_gain = effective_perf * 40 * xp_mul  # big XP
+        
         self.player.days_worked += 1
-        self.player.experience_points += performance * 10
+        self.player.experience_points += xp_gain
         # Level up
         xp_needed = self.player.level * 100
         while self.player.experience_points >= xp_needed:
@@ -147,10 +157,10 @@ class GameState:
                 threading.Thread(target=mp.upload_stats, args=(p,), daemon=True).start()
         except ImportError:
             pass
-        # Earn salary (daily)
-        daily_pay = self.player.salary / 260  # ~working days/year
-        bonus = daily_pay * performance * 0.5
-        self.player.balance += daily_pay + bonus
+        # Earn salary (daily) — scaled by difficulty
+        daily_pay = self.player.salary / 260
+        bonus = daily_pay * effective_perf * 0.5
+        self.player.balance += (daily_pay + bonus) * pay_mul
         self.player.experience_years += 0.004  # ~1 day
         # Company reputation
         self.player.company_stats["reputation"] += performance * 0.05

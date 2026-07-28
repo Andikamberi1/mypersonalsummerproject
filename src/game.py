@@ -27,9 +27,17 @@ class Game:
         
         # Lazy-import screens AFTER constants are updated
         self._set_screen()
-        try:
-            pygame.display.set_icon(pygame.Surface((32,32)))
-        except: pass
+        # Set window icon from logo
+        import os
+        logo_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "logo.png")
+        if os.path.exists(logo_path):
+            try:
+                icon = pygame.image.load(logo_path)
+                pygame.display.set_icon(icon)
+            except: pass
+        else:
+            try: pygame.display.set_icon(pygame.Surface((32,32)))
+            except: pass
 
     def _set_screen(self):
         """Instantiate the correct screen object for the current phase."""

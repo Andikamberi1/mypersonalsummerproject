@@ -5,6 +5,7 @@ import random
 from ..constants import *
 from ..state import state
 from ..ui.components import Button, Panel, Label, ProgressBar, _get_font
+from .bg import get_minigame_bg
 
 # ═══════════════════════════════════════════════
 # CRANE OPERATOR — Precision Lifting
@@ -124,7 +125,8 @@ class CranePrecisionScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"🏗️ {self.career.title} — Crane Operations", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
@@ -300,7 +302,8 @@ class WeldingSkillScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"⚡ {self.career.title} — Welding Bay", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
@@ -436,7 +439,8 @@ class CarpentryBlueprintScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"🪚 {self.career.title} — Woodshop", C.WHITE, font_size=22, bold=True, center=True).draw(screen)

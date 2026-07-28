@@ -5,6 +5,7 @@ import random
 from ..constants import *
 from ..state import state
 from ..ui.components import Button, Panel, Label, ProgressBar, _get_font
+from .bg import get_minigame_bg
 
 # ═══════════════════════════════════════════════
 # BASE CAREER SCREEN
@@ -158,7 +159,8 @@ class AssemblyLineScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         
         # Factory background
@@ -347,7 +349,8 @@ class ForkliftPuzzleScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"🏪 {self.career.title} — Warehouse Operations", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
@@ -424,9 +427,9 @@ class DeliveryRouteScreen:
         ]
         self.current_route = None
         self.route_progress = 0
-        self.road_hazards = []
+        self.hazards = []           # active hazards
         self.hazard_timer = 0
-        self.player_lane = 2  # 0-4 lanes
+        self.player_lane = 2
         self.score = 0
         self.shift_active = False
         self.timer = 0
@@ -471,26 +474,27 @@ class DeliveryRouteScreen:
         self.timer += dt
         self.route_progress = min(100, (self.timer / self.current_route["time_limit"]) * 100)
         
-        # Spawn hazards
+        # Spawn hazards — slower, more spaced out
         self.hazard_timer += dt
-        if self.hazard_timer > 0.8 + random.random():
+        if self.hazard_timer > 1.0 + random.random() * 1.2:
             self.hazard_timer = 0
             h_lane = random.randint(0, 4)
             self.hazards.append({
-                "lane": h_lane, "y": 580, "type": random.choice(["cone", "debris", "slow_vehicle"]),
-                "speed": 120 + random.random() * 100,
+                "lane": h_lane, "y": 560, 
+                "type": random.choice(["cone", "debris", "slow_vehicle"]),
+                "speed": 80 + random.random() * 80,
             })
         
         # Move hazards
         for h in self.hazards[:]:
             h["y"] -= h["speed"] * dt
-            # Collision check
-            if abs(h["lane"] - self.player_lane) < 0.5 and 470 < h["y"] < 510:
-                self.score -= 5
-                state.add_notification("⚠ Near miss! Careful driving.")
+            # Collision check — more forgiving
+            if abs(h["lane"] - self.player_lane) < 0.6 and 455 < h["y"] < 500:
+                self.score -= 3
+                state.add_notification("⚠ Watch the road!")
                 self.hazards.remove(h)
                 continue
-            if h["y"] < 50:
+            if h["y"] < 40:
                 self.hazards.remove(h)
         
         if self.route_progress >= 100:
@@ -502,7 +506,8 @@ class DeliveryRouteScreen:
             self.shift_active = False
 
     def draw(self, screen):
-        screen.fill(C.BG)
+        loc = state.player.location_id if hasattr(state, 'player') else None
+        screen.blit(get_minigame_bg(screen.get_width(), screen.get_height(), loc), (0, 0))
         self._draw_hud(screen)
         Panel(SCREEN_W//2-430, 60, 860, 560, C.SURFACE).draw(screen)
         Label(SCREEN_W//2, 80, f"🚛 {self.career.title} — Delivery Routes", C.WHITE, font_size=22, bold=True, center=True).draw(screen)
