@@ -57,8 +57,8 @@ class AssemblyLineScreen:
         self.max_missed = 10
         self.timer = 0
         self.spawn_timer = 0
-        self.shift_active = True
-        self.shift_progress = 0  # 0-100
+        self.shift_active = False  # wait for player to click Work Shift
+        self.shift_progress = 0
         self._init_ui()
         self.instructions = [
             "🔧 PRESS A/S/D to process items at stations 1/2/3",
@@ -81,6 +81,11 @@ class AssemblyLineScreen:
         self.timer = 0
         self.spawn_timer = 0
         self.shift_progress = 0
+        # Randomize each shift for replayability
+        self._spawn_rate = 0.4 + random.random() * 0.8
+        self._conveyor_speed = 150 + random.random() * 150
+        self._gold_chance = 0.05 + random.random() * 0.15
+        self._bad_chance = 0.10 + random.random() * 0.25
 
     def handle_event(self, event):
         self.back_btn.handle_event(event)
@@ -124,24 +129,24 @@ class AssemblyLineScreen:
         self.timer += dt
         self.shift_progress = min(100, self.timer / 45 * 100)  # 45 sec shift
         
-        # Spawn items
+        # Spawn items — randomized per shift
         self.spawn_timer += dt
-        if self.spawn_timer > 0.6 + random.random() * 0.5:
+        if self.spawn_timer > self._spawn_rate:
             self.spawn_timer = 0
             r = random.random()
-            if r < 0.65: item_type = "good"
-            elif r < 0.85: item_type = "bad"
-            else: item_type = "gold"
+            if r < self._bad_chance: item_type = "bad"
+            elif r < self._bad_chance + self._gold_chance: item_type = "gold"
+            else: item_type = "good"
             colors = {"good": C.GREEN, "bad": C.RED, "gold": C.YELLOW}
             self.conveyor_items.append({
-                "x": 100, "y": SCREEN_H//2 - 60,
+                "x": 80, "y": SCREEN_H//2 - 60,
                 "type": item_type, "color": colors[item_type],
                 "processed": False, "hit_anim": 0,
             })
         
-        # Move items along conveyor
+        # Move items along conveyor — randomized speed
         for item in self.conveyor_items[:]:
-            item["x"] += 200 * dt
+            item["x"] += self._conveyor_speed * dt
             if item["hit_anim"] > 0:
                 item["hit_anim"] -= 1
             if item["x"] > SCREEN_W - 80:

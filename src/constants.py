@@ -58,6 +58,7 @@ class Phase(Enum):
     CONSTRUCTION  = "construction"
     CAREER_PLAY   = "career_play"
     COMPANY_MGMT  = "company_mgmt"
+    LEADERBOARD   = "leaderboard"
 
 # ── Locations ──
 LOCATIONS = {

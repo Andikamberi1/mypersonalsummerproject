@@ -39,10 +39,25 @@ class Game:
             try: pygame.display.set_icon(pygame.Surface((32,32)))
             except: pass
 
+        # Auto-connect to Supabase + join global server
+        import threading
+        def _auto_connect():
+            try:
+                from .multiplayer import mp
+                if mp.try_connect():
+                    from .state import state as st
+                    if st.player.name:
+                        mp.register_player(st.player.name, st.player.career_title,
+                                          st.player.salary, st.player.level, st.player.balance)
+                    # Auto-join global server
+                    mp.join_session("GLOBAL")
+            except: pass
+        threading.Thread(target=_auto_connect, daemon=True).start()
+
     def _set_screen(self):
         """Instantiate the correct screen object for the current phase."""
         # Lazy imports so constants.SCREEN_W/H are already set
-        from .ui.screens import MainMenu, JobApplication, WorldMap
+        from .ui.screens import MainMenu, JobApplication, WorldMap, LeaderboardScreen
         from .careers.gameplay import CareerScreen
         
         if self.phase == consts.Phase.MAIN_MENU:
@@ -57,6 +72,9 @@ class Game:
                 self.current_screen = CareerScreen.get_screen(self, career)
             else:
                 self.current_screen = WorldMap(self)
+        elif self.phase == consts.Phase.LEADERBOARD:
+            self.current_screen = LeaderboardScreen(self)
+            self.current_screen._load()
         else:
             self.current_screen = WorldMap(self)
 

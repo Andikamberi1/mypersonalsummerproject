@@ -13,6 +13,92 @@ class Screen:
     def draw(self, screen): pass
 
 # ═══════════════════════════════════════════════
+# LEADERBOARD SCREEN
+# ═══════════════════════════════════════════════
+class LeaderboardScreen(Screen):
+    def __init__(self, game):
+        super().__init__(game)
+        self.tab = 0  # 0=levels, 1=money, 2=server
+        self.data = []
+        self.loading = True
+
+    def handle_event(self, event):
+        if event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_ESCAPE, pygame.K_l):
+                self.game.set_phase(Phase.MAIN_MENU)
+            elif event.key == pygame.K_1: self.tab = 0
+            elif event.key == pygame.K_2: self.tab = 1
+            elif event.key == pygame.K_3: self.tab = 2
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            w = SCREEN_W
+            for i, (label, tab_idx) in enumerate([("🏆 Levels",0),("💰 Money",1),("🌐 Server",2)]):
+                bx = w//2 - 210 + i*140
+                if bx < event.pos[0] < bx+130 and 90 < event.pos[1] < 130:
+                    self.tab = tab_idx; self._load()
+
+    def _load(self):
+        self.loading = True
+        import threading
+        def fetch():
+            try:
+                from ..multiplayer import mp
+                if self.tab == 0:
+                    self.data = mp._get("leaderboard", {"order": "level.desc", "limit":"20"})
+                elif self.tab == 1:
+                    self.data = mp._get("leaderboard", {"order": "balance.desc", "limit":"20"})
+                else:
+                    self.data = mp._get("leaderboard", {"order": "level.desc", "limit":"10"})
+            except: self.data = []
+            self.loading = False
+        threading.Thread(target=fetch, daemon=True).start()
+
+    def update(self, dt): pass
+
+    def draw(self, screen):
+        w, h = SCREEN_W, SCREEN_H
+        screen.fill(C.BG)
+        Label(w//2, 30, "🏆 LEADERBOARD", C.GOLD, 28, True, True).draw(screen)
+
+        # Tabs
+        tabs = [("🏆 Levels",0),("💰 Money",1),("🌐 Server",2)]
+        for i, (label, tab_idx) in enumerate(tabs):
+            bx = w//2 - 210 + i*140
+            bg = C.ACCENT if self.tab == tab_idx else C.SURFACE2
+            pygame.draw.rect(screen, bg, (bx, 90, 130, 38), border_radius=8)
+            if self.tab == tab_idx: pygame.draw.rect(screen, C.GOLD, (bx, 90, 130, 38), 2, border_radius=8)
+            Label(bx+65, 108, label, C.WHITE, 15, True, True).draw(screen)
+
+        # Data rows
+        if self.loading:
+            Label(w//2, 200, "Loading...", C.DIM, 18, center=True).draw(screen)
+        elif not self.data:
+            Label(w//2, 200, "No data yet — play more to appear!", C.DIM, 16, center=True).draw(screen)
+        else:
+            sort_key = 'level' if self.tab == 0 else 'balance' if self.tab == 1 else 'level'
+            sorted_data = sorted(self.data, key=lambda r: r.get(sort_key, 0), reverse=True)
+            for i, row in enumerate(sorted_data[:15]):
+                y = 150 + i*40
+                medal = "🥇" if i==0 else "🥈" if i==1 else "🥉" if i==2 else f"{i+1}."
+                name = row.get('name','?')[:16]
+                lvl = row.get('level',0)
+                bal = row.get('balance',0)
+                career = row.get('career_title','')[:18]
+                is_you = state.player.name and name.lower() == state.player.name.lower()
+                c = C.GOLD if is_you else C.TEXT
+                bg = C.SURFACE if is_you else None
+                if bg: pygame.draw.rect(screen, bg, (w//2-350, y-2, 700, 36), border_radius=6)
+                Label(w//2-330, y+4, f"{medal} {name}", c, 15, True).draw(screen)
+                Label(w//2-100, y+4, career[:16], C.DIM, 13).draw(screen)
+                if self.tab == 0:
+                    Label(w//2+220, y+4, f"Lv {lvl}", C.ACCENT, 15, True).draw(screen)
+                elif self.tab == 1:
+                    Label(w//2+220, y+4, f"${bal:,.0f}", C.GREEN, 15, True).draw(screen)
+                else:
+                    Label(w//2+220, y+4, f"Lv{lvl} ${bal:,.0f}", C.ACCENT, 13).draw(screen)
+
+        Label(w//2, h-30, "ESC to close  |  1/2/3 switch tabs", C.DIM, 12, center=True).draw(screen)
+
+# ═══════════════════════════════════════════════
 # MAIN MENU
 # ═══════════════════════════════════════════════
 class MainMenu(Screen):
@@ -24,13 +110,22 @@ class MainMenu(Screen):
                    callback=lambda: self.game.set_phase(Phase.JOB_APPLY)),
             Button(cx-150, cy+40, 300, 55, "Continue Career", C.GREEN, icon="▶",
                    callback=self._continue_game),
-            Button(cx-150, cy+110, 300, 55, "How to Play", C.SURFACE2, icon="❓",
+            Button(cx-150, cy+110, 300, 55, "🏆 Leaderboard", C.GOLD, icon="🏆",
+                   callback=lambda: self.game.set_phase(Phase.LEADERBOARD)),
+            Button(cx-150, cy+180, 300, 55, "How to Play", C.SURFACE2, icon="❓",
                    callback=self._show_help),
-            Button(cx-150, cy+180, 300, 55, "Quit", C.RED, icon="🚪",
+            Button(cx-150, cy+250, 300, 55, "Quit", C.RED, icon="🚪",
                    callback=self.game.quit),
         ]
         self.anim_t = 0
         self.help_visible = False
+        self.bob_tutorial = False
+        self.bob_step = 0
+        # Show Bob tutorial on first launch — use a flag file, not state
+        import os
+        flag_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", ".bob_done")
+        if not os.path.exists(flag_path):
+            self.bob_tutorial = True
 
     def _continue_game(self):
         if state.load():
@@ -43,6 +138,18 @@ class MainMenu(Screen):
         self.anim_t += dt
 
     def handle_event(self, event):
+        if self.bob_tutorial:
+            if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+                self.bob_step += 1
+                if self.bob_step >= 9:
+                    self.bob_tutorial = False
+                    # Write flag file — never touch state.save() here
+                    import os
+                    flag_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", ".bob_done")
+                    try:
+                        with open(flag_path, 'w') as f: f.write('1')
+                    except: pass
+                return
         for b in self.buttons:
             b.handle_event(event)
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
@@ -51,7 +158,6 @@ class MainMenu(Screen):
     def draw(self, screen):
         w, h = SCREEN_W, SCREEN_H
         cx, cy = w // 2, h // 2
-
         # Background image
         import os
         bg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "mainmenu_bg.png")
@@ -98,6 +204,33 @@ class MainMenu(Screen):
 
         for b in self.buttons:
             b.draw(screen)
+
+        # ── Bob Tutorial Dialog ──
+        if self.bob_tutorial and self.bob_step < 9:
+            steps = [
+                ("👋 Welcome! — Bob the Builder", "Hey there! I'm Bob, your site mentor.\nI'll show you around InstaBuilt.\n\nClick or press any key to continue..."),
+                ("🏭 Getting a Job", "Start by applying for a job.\nClick 'Apply for a Job' and pick\nFactory Worker or Forklift Operator."),
+                ("🗺️ The City Map", "After you're hired, you'll see the city.\nClick buildings to travel to your\nworkplace and start working!"),
+                ("⚡ Career Minigames", "Each job has a unique minigame.\nDo well and you earn money + XP!\nTry different careers as you level up."),
+                ("📈 Leveling Up", "When you level up, come find me!\nI sometimes give bonuses to\nhard workers (30% chance of $1-5K)."),
+                ("🏆 Racing", "Complete minigames to win races.\nRace winners get FREE career unlocks!\nPress W to quick-work from the map."),
+                ("💡 Keyboard Shortcuts", "W = Quick work  |  C = Career shop\nM = Multiplayer  |  L = Leaderboard\nQ/E = Rotate camera  |  Scroll = Zoom"),
+                ("🔑 Unlocking Careers", "Level up to unlock new careers.\nUse your salary to buy them (press C).\nEngineer at Lv6 costs $8,000."),
+                ("👍 You're Ready!", "That's everything! Work hard,\nlevel up, and I'll be here cheering.\nGood luck out there!"),
+            ]
+            title, msg = steps[self.bob_step]
+            dw, dh = 500, 340
+            dx, dy = (w - dw)//2, (h - dh)//2
+            pygame.draw.rect(screen, C.SURFACE, (dx, dy, dw, dh), border_radius=14)
+            pygame.draw.rect(screen, C.GOLD, (dx, dy, dw, dh), 3, border_radius=14)
+            # Bob icon
+            Label(dx + dw//2, dy + 25, "👷 BOB THE BUILDER", C.GOLD, 20, True, True).draw(screen)
+            Label(dx + dw//2, dy + 55, title, C.WHITE, 17, True, True).draw(screen)
+            for i, line in enumerate(msg.split('\n')):
+                Label(dx + 30, dy + 90 + i*28, line, C.TEXT, 15).draw(screen)
+            progress = f"Step {self.bob_step+1}/9"
+            Label(dx + dw//2, dy + dh - 30, progress, C.DIM, 12, center=True).draw(screen)
+            return  # Don't render menu behind tutorial
 
         # Help panel
         if self.help_visible:
@@ -189,8 +322,21 @@ class JobApplication(Screen):
                     self.selected_career_idx = i; self.error_msg = ""
 
     def draw(self, screen):
-        screen.fill(C.BG)
         w, h = SCREEN_W, SCREEN_H
+        # Background image
+        import os
+        bg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "mainmenu_bg.png")
+        if os.path.exists(bg_path):
+            try:
+                bg_img = pygame.image.load(bg_path).convert()
+                screen.blit(pygame.transform.smoothscale(bg_img, (w, h)), (0, 0))
+                pale = pygame.Surface((w, h), pygame.SRCALPHA)
+                pale.fill((255, 255, 255, 160))
+                screen.blit(pale, (0, 0))
+            except:
+                screen.fill(C.BG)
+        else:
+            screen.fill(C.BG)
         # Header banner
         pygame.draw.rect(screen, C.HEADER, (0, 0, w, 90))
         Label(w//2, 25, "📋 INSTABUILT INDUSTRIES", C.WHITE, 26, True, True).draw(screen)
@@ -313,7 +459,7 @@ class WorldMap(Screen):
             k = event.key
             if k == pygame.K_ESCAPE: self.game.set_phase(Phase.MAIN_MENU)
             elif k == pygame.K_w: self._work_quick()
-            elif k == pygame.K_l: self._show_leaderboard()
+            elif k == pygame.K_l: self.game.set_phase(Phase.LEADERBOARD)
             elif k == pygame.K_c: self.show_career_shop = True
             elif k == pygame.K_m: self.show_multiplayer = True
 
@@ -541,6 +687,10 @@ class WorldMap(Screen):
 
     def update(self, dt):
         self.anim_t += dt
+        if state.bob_message_timer > 0:
+            state.bob_message_timer -= dt
+            if state.bob_message_timer <= 0:
+                state.bob_message = ""
         try:
             from ..race import race
             if race.tick():
@@ -552,35 +702,31 @@ class WorldMap(Screen):
     # ── draw ──
 
     def draw(self, screen):
-        screen.fill(C.BG)
         w, h = self.game.w, self.game.h
-        hud_top, hud_bot = 40, 120  # reserved pixels for HUD bars
+        hud_top, hud_bot = 40, 120
+        
+        # Fill entire screen with background image + pale tint
+        import os
+        bg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "mainmenu_bg.png")
+        if os.path.exists(bg_path):
+            try:
+                img = pygame.image.load(bg_path).convert()
+                screen.blit(pygame.transform.smoothscale(img, (w, h)), (0, 0))
+                pale = pygame.Surface((w, h), pygame.SRCALPHA)
+                pale.fill((255, 255, 255, 160))
+                screen.blit(pale, (0, 0))
+            except:
+                screen.fill(C.BG)
+        else:
+            screen.fill(C.BG)
 
         # 3D city in the middle area
-        city_surf = pygame.Surface((w, h - hud_top - hud_bot))
+        city_surf = pygame.Surface((w, h - hud_top - hud_bot), pygame.SRCALPHA)
         self.city.render(city_surf)
         screen.blit(city_surf, (0, hud_top))
 
-        # Hover tooltip
-        if self.hovered_loc and self.hovered_loc in LOCATIONS:
-            loc = LOCATIONS[self.hovered_loc]
-            career = CAREERS.get(state.player.career_id)
-            mx, my = pygame.mouse.get_pos()
-            tw, th = 270, 110
-            tx = mx+20 if mx+tw+20<w else mx-tw-20
-            ty = my-30 if my+th<h else my-th-20
-            tip = pygame.Rect(tx, ty, tw, th)
-            pygame.draw.rect(screen, C.SURFACE, tip, border_radius=8)
-            pygame.draw.rect(screen, loc["color"], tip, 3, border_radius=8)
-            Label(tx+10, ty+8, f"{loc['icon']} {loc['name']}", C.WHITE, 17, True).draw(screen)
-            is_wp = career and career.location == self.hovered_loc
-            Label(tx+10, ty+35, "🏠 Your Workplace" if is_wp else "📍 Click to travel",
-                  C.GREEN if is_wp else C.ACCENT, 14).draw(screen)
-            jobs = [c.title for c in CAREERS.values() if c.location == self.hovered_loc][:3]
-            Label(tx+10, ty+60, f"Jobs: {', '.join(jobs)}", C.STEEL, 12).draw(screen)
-
-        # ── Top HUD bar ──
-        pygame.draw.rect(screen, C.HEADER, (0, 0, w, hud_top))
+        # ── Top HUD bar (solid, on top of everything) ──
+        pygame.draw.rect(screen, (18, 22, 18), (0, 0, w, hud_top))
         p = state.player
         Label(12, 12, f"InstaBuilt City", C.WHITE, 16, True).draw(screen)
         Label(w//2-60, 12, f"Day {state.day}", C.ACCENT, 16, True).draw(screen)
@@ -589,7 +735,7 @@ class WorldMap(Screen):
 
         # ── Bottom HUD bar ──
         by = h - hud_bot
-        pygame.draw.rect(screen, C.FOOTER, (0, by, w, hud_bot))
+        pygame.draw.rect(screen, (18, 22, 18), (0, by, w, hud_bot))
         Label(15, by+6, f"👤 {p.name} | {p.career_title}", C.WHITE, 16, True).draw(screen)
         Label(15, by+28, f"{p.department} | ${p.salary:,}/yr | {p.experience_years:.1f}yrs", C.DIM, 13).draw(screen)
         xp_pct = p.experience_points / max(p.level*100, 1)
@@ -629,6 +775,15 @@ class WorldMap(Screen):
         tips = ["W:Work  C:Careers  M:Multi  L:Leaderboard  ESC:Menu",
                 "Click buildings to travel to construction sites"]
         Label(260, by+85, tips[int(self.anim_t*0.3)%len(tips)], C.DIM, 10).draw(screen)
+
+        # Bob message — prominent
+        if state.bob_message and state.bob_message_timer > 0:
+            bob_w = min(w - 40, 600)
+            bob_x = (w - bob_w)//2
+            bob_bg = pygame.Rect(bob_x, by - 50, bob_w, 40)
+            pygame.draw.rect(screen, C.SURFACE, bob_bg, border_radius=10)
+            pygame.draw.rect(screen, C.GOLD, bob_bg, 2, border_radius=10)
+            Label(w//2, by - 30, state.bob_message, C.GOLD, 15, True, True).draw(screen)
 
         # Notifications
         for i, n in enumerate(reversed(state.notifications[-5:])):

@@ -53,6 +53,8 @@ class GameState:
         self.active_minigame = None
         self.minigame_score = 0
         self.notifications: List[str] = []
+        self.bob_message = ""
+        self.bob_message_timer = 0.0
         self.selected_career: Optional[str] = None
         self.unlocked_careers: set = {"factory_worker", "forklift_operator"}  # starters
 
@@ -135,6 +137,16 @@ class GameState:
             self.player.experience_points -= xp_needed
             self.player.level += 1
             self.notifications.append(f"⬆ Level Up! You are now Level {self.player.level}!")
+            # Bob commendation + gift chance
+            try:
+                from .entities.bob import bob
+                msg, gift = bob.on_level_up(self.player.name, self.player.level)
+                self.bob_message = f'👷 Bob: "{msg}"'
+                self.bob_message_timer = 8.0  # show for 8 seconds
+                if gift > 0:
+                    self.player.balance += gift
+                    self.bob_message += f'  |  🎁 +${gift:,}!'
+            except ImportError: pass
 
         # ── Race system integration ──
         try:
@@ -148,13 +160,12 @@ class GameState:
         except ImportError:
             pass
 
-        # ── Multiplayer upload (non-blocking) ──
+        # ── Multiplayer upload (non-blocking, always tries) ──
         try:
             from .multiplayer import mp
-            if mp.online:
-                import threading
-                p = self.player
-                threading.Thread(target=mp.upload_stats, args=(p,), daemon=True).start()
+            import threading
+            p = self.player
+            threading.Thread(target=mp.upload_stats, args=(p,), daemon=True).start()
         except ImportError:
             pass
         # Earn salary (daily) — scaled by difficulty

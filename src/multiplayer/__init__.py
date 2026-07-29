@@ -93,13 +93,16 @@ class MultiplayerClient:
         return False
 
     def register_player(self, name, career_title, salary, level, balance):
-        """Create or update player record. Returns player UUID on success."""
-        if not self.online:
-            return None  # don't try if we know we're offline
-        data = {
-            "name": name, "career_title": career_title,
-            "salary": salary, "level": level, "balance": balance,
-        }
+        """Create or update player record. Tries even if not yet online."""
+        data = {"name": name, "career_title": career_title,
+                "salary": salary, "level": level, "balance": balance}
+        # Try to find existing player first
+        existing = self._get("players", {"name": f"eq.{name}", "limit": "1"})
+        if existing:
+            self.player_id = existing[0].get("id")
+            self.online = True
+            return self.player_id
+        # Create new
         result = self._post("players", data)
         if result:
             if isinstance(result, list) and result:
