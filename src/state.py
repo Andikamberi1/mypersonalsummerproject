@@ -55,6 +55,7 @@ class GameState:
         self.notifications: List[str] = []
         self.bob_message = ""
         self.bob_message_timer = 0.0
+        self._won = False
         self.selected_career: Optional[str] = None
         self.unlocked_careers: set = {"factory_worker", "forklift_operator"}  # starters
 
@@ -65,21 +66,7 @@ class GameState:
         career = CAREERS.get(career_id)
         if not career: return False
         p = self.player
-        return p.level >= career.unlock_level and p.balance >= career.unlock_cost
-
-    def buy_career_unlock(self, career_id: str) -> bool:
-        """Spend salary to unlock a career. Returns True on success."""
-        career = CAREERS.get(career_id)
-        if not career: return False
-        if career_id in self.unlocked_careers: return True  # already unlocked
-        if not self.is_career_unlocked(career_id): return False
-        if self.player.balance < career.unlock_cost:
-            self.add_notification(f"🔒 Need ${career.unlock_cost:,} to unlock {career.title}")
-            return False
-        self.player.balance -= career.unlock_cost
-        self.unlocked_careers.add(career_id)
-        self.add_notification(f"🔓 Unlocked: {career.title}! Switch careers any time.")
-        return True
+        return p.level >= career.unlock_level and p.promotions >= career.unlock_cost
 
     def switch_career(self, career_id: str):
         """Switch to a new career (must be unlocked)."""
@@ -115,22 +102,38 @@ class GameState:
         self.player.current_phase = "world_map"
         return True
 
-    # Difficulty multipliers: (pay_mult, xp_mult, perf_penalty)
+    # Difficulty multipliers: (pay_mul, xp_mul, perf_mul, time_seconds)
     DIFFICULTY = {
-        "easy":   (1.5,  2.0,  1.0),   # 1.5x pay, 2x xp, full perf
-        "medium": (3.0,  5.0,  0.9),   # 3x pay, 5x xp, slight perf hit
-        "hard":   (6.0, 10.0,  0.75),  # 6x pay, 10x xp, harder to get perfect
+        "easy":   (2.0,  4.0,  0.85, 60),   # 60s generous
+        "medium": (5.0, 12.0,  0.70, 40),   # 40s normal
+        "hard":   (12.0, 30.0, 0.50, 25),   # 25s brutal
     }
     difficulty = "medium"
 
-    def work_shift(self, performance: float):
-        """Process a work shift. performance: 0.0 - 1.0"""
-        pay_mul, xp_mul, perf_mul = self.DIFFICULTY[self.difficulty]
+    def get_shift_time(self):
+        """Shift duration in seconds based on current difficulty."""
+        return self.DIFFICULTY[self.difficulty][3]
+
+    def _complete_game(self):
+        """Called when player clicks the Buy Company button."""
+        self._won = True
+        self.balance = self.player.balance
+        from .constants import Phase
+        self.phase = Phase.VICTORY
+        self.notifications.append("🎉 YOU BEAT INSTABUILT! 🎉")
+
+    def work_shift(self, performance: float, track_race: bool = False):
+        """Process a work shift. track_race=True counts for the race/minigame leaderboard."""
+        pay_mul, xp_mul, perf_mul = self.DIFFICULTY[self.difficulty][:3]
         effective_perf = performance * perf_mul
-        xp_gain = effective_perf * 40 * xp_mul  # big XP
+        xp_gain = effective_perf * 100 * xp_mul  # big XP
         
         self.player.days_worked += 1
         self.player.experience_points += xp_gain
+        # Earn promotions — more from minigames (track_race=True gives bonus)
+        self.player.promotions += 0.1 + performance * 0.15  # base from work
+        if track_race:
+            self.player.promotions += 0.5  # bonus from minigame completion
         # Level up
         xp_needed = self.player.level * 100
         while self.player.experience_points >= xp_needed:
@@ -149,16 +152,17 @@ class GameState:
             except ImportError: pass
 
         # ── Race system integration ──
-        try:
-            from .race import race
-            race.add_minigame_completion()
-            race.register_player(self.player.name)
-            boost = race.get_player_boost()
-            if boost > 0:
-                performance = min(1.0, performance + boost)
-                self.add_notification(f"🏆 Race boost active: +{boost*100:.0f}% promotion chance!")
-        except ImportError:
-            pass
+        if track_race:
+            try:
+                from .race import race
+                race.add_minigame_completion()
+                race.register_player(self.player.name)
+                boost = race.get_player_boost()
+                if boost > 0:
+                    performance = min(1.0, performance + boost)
+                    self.add_notification(f"🏆 Race boost active: +{boost*100:.0f}% promotion chance!")
+            except ImportError:
+                pass
 
         # ── Multiplayer upload (non-blocking, always tries) ──
         try:
@@ -173,10 +177,18 @@ class GameState:
         bonus = daily_pay * effective_perf * 0.5
         self.player.balance += (daily_pay + bonus) * pay_mul
         self.player.experience_years += 0.004  # ~1 day
-        # Company reputation
-        self.player.company_stats["reputation"] += performance * 0.05
         self.day += 1
         
+        # ── Win condition: Lv150 + $6M + CEO ──
+        if self.player.level >= 150 and self.player.balance >= 6_000_000 and not self._won:
+            if self.player.career_id == "ceo":
+                self._won = True
+                self.notifications.append("🎉 YOU BEAT INSTABUILT! 🎉")
+                from .constants import Phase
+                self.phase = Phase.VICTORY
+            else:
+                self.add_notification("🏢 You qualify to buy the company! Become CEO to claim it!")
+
         # Progress economy systems
         try:
             from .economy.systems import economy
@@ -218,6 +230,7 @@ class GameState:
             "day": self.day,
             "time_of_day": self.time_of_day,
             "unlocked_careers": list(self.unlocked_careers),
+            "won": self._won,
         }
         with open(SAVE_PATH, "w") as f:
             json.dump(data, f, indent=2)
@@ -231,6 +244,7 @@ class GameState:
         self.day = data.get("day", 1)
         self.time_of_day = data.get("time_of_day", 9.0)
         self.unlocked_careers = set(data.get("unlocked_careers", ["factory_worker", "forklift_operator"]))
+        self._won = data.get("won", False)
         if self.player.career_id:
             self.phase = Phase.WORLD_MAP
         return True

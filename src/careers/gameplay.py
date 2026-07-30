@@ -81,11 +81,11 @@ class AssemblyLineScreen:
         self.timer = 0
         self.spawn_timer = 0
         self.shift_progress = 0
-        # Randomize each shift for replayability
-        self._spawn_rate = 0.4 + random.random() * 0.8
-        self._conveyor_speed = 150 + random.random() * 150
-        self._gold_chance = 0.05 + random.random() * 0.15
-        self._bad_chance = 0.10 + random.random() * 0.25
+        # Randomize — FAST PACED
+        self._spawn_rate = 0.12 + random.random() * 0.3   # blazing fast
+        self._conveyor_speed = 350 + random.random() * 250  # rapid belt
+        self._gold_chance = 0.02 + random.random() * 0.05   # rare gold
+        self._bad_chance = 0.25 + random.random() * 0.30    # lots of junk
 
     def handle_event(self, event):
         self.back_btn.handle_event(event)
@@ -110,7 +110,7 @@ class AssemblyLineScreen:
         for item in self.conveyor_items:
             if item["processed"]: continue
             dist = abs(item["x"] - sx)
-            if dist < 80 and dist < best_dist:
+            if dist < 50 and dist < best_dist:
                 best_dist = dist
                 best_item = item
         if best_item:
@@ -127,7 +127,7 @@ class AssemblyLineScreen:
     def update(self, dt):
         if not self.shift_active: return
         self.timer += dt
-        self.shift_progress = min(100, self.timer / 45 * 100)  # 45 sec shift
+        self.shift_progress = min(100, self.timer / state.get_shift_time() * 100)  # difficulty-scaled
         
         # Spawn items — randomized per shift
         self.spawn_timer += dt
@@ -157,7 +157,7 @@ class AssemblyLineScreen:
         # End shift
         if self.shift_progress >= 100:
             perf = max(0, self.score / max(self.score + self.missed, 1))
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"🏭 Shift complete! Score: {self.score} | Earned: ${pay:.2f}")
             state.promote()
             state.save()
@@ -306,7 +306,7 @@ class ForkliftPuzzleScreen:
                     # Check level complete
                     if all(tz["filled"] for tz in self.target_zones):
                         perf = 1.0
-                        pay = state.work_shift(perf)
+                        pay = state.work_shift(perf, track_race=True)
                         state.add_notification(f"🏪 All pallets delivered! Earned: ${pay:.2f}")
                         state.promote()
                         state.save()
@@ -328,7 +328,7 @@ class ForkliftPuzzleScreen:
     def update(self, dt):
         if not self.shift_active: return
         self.timer += dt
-        self.shift_progress = min(100, self.timer / 60 * 100)
+        self.shift_progress = min(100, self.timer / state.get_shift_time() * 100)  # diff-scaled
         keys = pygame.key.get_pressed()
         dx, dy = 0, 0
         if keys[pygame.K_LEFT] or keys[pygame.K_a]: dx -= 1
@@ -347,8 +347,8 @@ class ForkliftPuzzleScreen:
             self.carrying["y"] = self.forklift_y - 35
         if self.shift_progress >= 100:
             perf = max(0.2, self.score / 4)
-            pay = state.work_shift(perf)
-            state.add_notification(f"🏪 Shift over! Delivered: {self.score}/4 | Earned: ${pay:.2f}")
+            pay = state.work_shift(perf, track_race=True)
+            state.add_notification(f"🏭 Shift complete! Score: {self.score} | Earned: ${pay:.2f}")
             state.promote()
             state.save()
             self.shift_active = False
@@ -504,8 +504,8 @@ class DeliveryRouteScreen:
         
         if self.route_progress >= 100:
             perf = max(0.3, 1.0 + self.score * 0.02)
-            pay = state.work_shift(perf)
-            state.add_notification(f"🚛 Delivery complete! Earned: ${pay:.2f}")
+            pay = state.work_shift(perf, track_race=True)
+            state.add_notification(f"🏭 Shift complete! Score: {self.score} | Earned: ${pay:.2f}")
             state.promote()
             state.save()
             self.shift_active = False

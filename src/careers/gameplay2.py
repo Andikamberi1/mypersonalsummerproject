@@ -79,7 +79,7 @@ class CranePrecisionScreen:
                 self.current_target += 1
                 if self.current_target >= len(self.targets):
                     perf = 1.0
-                    pay = state.work_shift(perf)
+                    pay = state.work_shift(perf, track_race=True)
                     state.add_notification(f"🏗️ All modules placed! Earned: ${pay:.2f}")
                     state.promote()
                     state.save()
@@ -118,7 +118,7 @@ class CranePrecisionScreen:
 
         if self.shift_progress >= 100:
             perf = max(0.2, self.score / len(self.targets))
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"🏗️ Shift done! Placed: {self.score}/{len(self.targets)} | ${pay:.2f}")
             state.promote()
             state.save()
@@ -269,7 +269,7 @@ class WeldingSkillScreen:
                 # Check progress
                 if self.pieces_welded >= 5:
                     perf = self.weld_quality / 5
-                    pay = state.work_shift(perf)
+                    pay = state.work_shift(perf, track_race=True)
                     state.add_notification(f"⚡ Welding done! Quality avg: {perf*100:.0f}% | ${pay:.2f}")
                     state.promote()
                     state.save()
@@ -278,7 +278,7 @@ class WeldingSkillScreen:
     def update(self, dt):
         if not self.shift_active: return
         self.timer += dt
-        self.shift_progress = min(100, self.timer / 45 * 100)
+        self.shift_progress = min(100, self.timer / state.get_shift_time() * 100)  # diff-scaled
         
         # Follow weld path with cursor
         if self.welding and self.current_point < len(self.weld_path):
@@ -295,7 +295,7 @@ class WeldingSkillScreen:
         
         if self.shift_progress >= 100:
             perf = max(0.2, self.weld_quality / max(5, 1))
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"⚡ Shift over! Welds: {self.pieces_welded} | ${pay:.2f}")
             state.promote()
             state.save()
@@ -411,7 +411,7 @@ class CarpentryBlueprintScreen:
                 state.add_notification(f"🪚 Cut! Accuracy: {accuracy*100:.0f}%")
                 if self.current_step >= len(self.blueprint):
                     perf = self.cut_accuracy / len(self.blueprint)
-                    pay = state.work_shift(perf)
+                    pay = state.work_shift(perf, track_race=True)
                     state.add_notification(f"🪚 Piece complete! Avg accuracy: {perf*100:.0f}% | ${pay:.2f}")
                     state.promote()
                     state.save()
@@ -432,7 +432,7 @@ class CarpentryBlueprintScreen:
 
         if self.shift_progress >= 100:
             perf = max(0.2, self.cut_accuracy / max(len(self.blueprint), 1))
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"🪚 Shift complete! ${pay:.2f}")
             state.promote()
             state.save()

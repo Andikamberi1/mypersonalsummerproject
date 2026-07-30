@@ -24,6 +24,7 @@ class Game:
         self.running = True
         self.phase = consts.Phase.MAIN_MENU
         self.current_screen = None
+        self.fullscreen = False
         
         # Lazy-import screens AFTER constants are updated
         self._set_screen()
@@ -39,25 +40,10 @@ class Game:
             try: pygame.display.set_icon(pygame.Surface((32,32)))
             except: pass
 
-        # Auto-connect to Supabase + join global server
-        import threading
-        def _auto_connect():
-            try:
-                from .multiplayer import mp
-                if mp.try_connect():
-                    from .state import state as st
-                    if st.player.name:
-                        mp.register_player(st.player.name, st.player.career_title,
-                                          st.player.salary, st.player.level, st.player.balance)
-                    # Auto-join global server
-                    mp.join_session("GLOBAL")
-            except: pass
-        threading.Thread(target=_auto_connect, daemon=True).start()
-
     def _set_screen(self):
         """Instantiate the correct screen object for the current phase."""
         # Lazy imports so constants.SCREEN_W/H are already set
-        from .ui.screens import MainMenu, JobApplication, WorldMap, LeaderboardScreen
+        from .ui.screens import MainMenu, JobApplication, WorldMap, LeaderboardScreen, VictoryScreen
         from .careers.gameplay import CareerScreen
         
         if self.phase == consts.Phase.MAIN_MENU:
@@ -75,6 +61,8 @@ class Game:
         elif self.phase == consts.Phase.LEADERBOARD:
             self.current_screen = LeaderboardScreen(self)
             self.current_screen._load()
+        elif self.phase == consts.Phase.VICTORY:
+            self.current_screen = VictoryScreen(self)
         else:
             self.current_screen = WorldMap(self)
 
@@ -85,6 +73,16 @@ class Game:
     def quit(self):
         self.running = False
 
+    def toggle_fullscreen(self):
+        self.fullscreen = not self.fullscreen
+        if self.fullscreen:
+            self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+            self.w, self.h = self.screen.get_width(), self.screen.get_height()
+        else:
+            self.screen = pygame.display.set_mode((self.w, self.h), pygame.RESIZABLE)
+        consts.SCREEN_W, consts.SCREEN_H = self.w, self.h
+        self._set_screen()  # rebuild screen at new size
+
     def run(self):
         while self.running:
             dt = self.clock.tick(consts.FPS) / 1000.0
@@ -92,6 +90,8 @@ class Game:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
+                    self.toggle_fullscreen()
                 elif event.type == pygame.VIDEORESIZE:
                     self.w, self.h = event.w, event.h
                     consts.SCREEN_W = event.w

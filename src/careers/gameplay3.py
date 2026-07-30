@@ -120,7 +120,7 @@ class CircuitPuzzleScreen:
                 # Check if all outlets powered
                 if self.circuits_complete >= self.target_circuits:
                     perf = 1.0
-                    pay = state.work_shift(perf)
+                    pay = state.work_shift(perf, track_race=True)
                     state.add_notification(f"⚡ All circuits powered! Earned: ${pay:.2f}")
                     state.promote()
                     state.save()
@@ -129,10 +129,10 @@ class CircuitPuzzleScreen:
     def update(self, dt):
         if not self.shift_active: return
         self.timer += dt
-        self.shift_progress = min(100, self.timer / 55 * 100)
+        self.shift_progress = min(100, self.timer / state.get_shift_time() * 100)  # diff-scaled
         if self.shift_progress >= 100:
             perf = max(0.2, self.circuits_complete / max(self.target_circuits, 1))
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"⚡ Shift over! Circuits: {self.circuits_complete}/{self.target_circuits} | ${pay:.2f}")
             state.promote()
             state.save()
@@ -245,7 +245,7 @@ class SalesNegotiationScreen:
         remaining = [c for c in self.clients if not c["dealt"]]
         if not remaining:
             perf = max(0.3, self.deals_closed / len(self.clients))
-            pay = state.work_shift(perf) + self.total_commission
+            pay = state.work_shift(perf, track_race=True) + self.total_commission
             state.player.balance += self.total_commission
             state.add_notification(f"💼 All clients met! Deals: {self.deals_closed}/{len(self.clients)} | ${pay:.2f}")
             state.promote()
@@ -349,10 +349,10 @@ class SalesNegotiationScreen:
     def update(self, dt):
         if not self.shift_active: return
         self.timer += dt
-        self.shift_progress = min(100, self.timer / 60 * 100)
+        self.shift_progress = min(100, self.timer / state.get_shift_time() * 100)  # diff-scaled
         if self.shift_progress >= 100:
             perf = max(0.2, self.deals_closed / max(len(self.clients), 1))
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"💼 Sales shift done! {self.deals_closed} deals | ${pay:.2f}")
             state.promote()
             state.save()
@@ -507,7 +507,7 @@ class CampaignManagerScreen:
         state.add_notification(f"📊 Campaign launched! Generated {total_leads} leads!")
         if self.leads_generated >= 100:
             perf = min(1.0, self.leads_generated / 200)
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"📊 Target hit! {self.leads_generated} leads | Earned: ${pay:.2f}")
             state.promote()
             state.save()
@@ -516,10 +516,10 @@ class CampaignManagerScreen:
     def update(self, dt):
         if not self.shift_active: return
         self.timer += dt
-        self.shift_progress = min(100, self.timer / 50 * 100)
+        self.shift_progress = min(100, self.timer / state.get_shift_time() * 100)  # diff-scaled
         if self.shift_progress >= 100:
             perf = max(0.2, self.leads_generated / 100)
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"📊 Marketing done! {self.leads_generated} leads | ${pay:.2f}")
             state.promote()
             state.save()
@@ -619,16 +619,16 @@ class PeopleManagementScreen:
                     self.resolved += 1
                     state.add_notification(f"👥 Resolved: {self.employees[idx]['name']}'s issue!")
                     if self.resolved >= len(self.employees):
-                        pay = state.work_shift(1.0)
+                        pay = state.work_shift(1.0, track_race=True)
                         state.add_notification(f"👥 All issues resolved! ${pay:.2f}")
                         state.promote(); state.save(); self.shift_active = False
 
     def update(self, dt):
         if not self.shift_active: return
-        self.timer += dt; self.shift_progress = min(100, self.timer/50*100)
+        self.timer += dt; self.shift_progress = min(100, self.timer/state.get_shift_time()*100)
         if self.shift_progress >= 100:
             perf = max(0.2, self.resolved/max(len(self.employees),1))
-            pay = state.work_shift(perf)
+            pay = state.work_shift(perf, track_race=True)
             state.add_notification(f"👥 HR day done! Resolved: {self.resolved} | ${pay:.2f}")
             state.promote(); state.save(); self.shift_active = False
 
@@ -690,15 +690,15 @@ class EngineeringDesignScreen:
                     self.calculations += 1
                     state.add_notification(f"⚙️ Load: {self.load}/{self.beam_strength} — Safe!")
                 if self.calculations >= 5:
-                    pay = state.work_shift(0.8)
+                    pay = state.work_shift(0.8, track_race=True)
                     state.add_notification(f"⚙️ Design checks complete! ${pay:.2f}")
                     state.promote(); state.save(); self.shift_active = False
 
     def update(self, dt):
         if not self.shift_active: return
-        self.timer += dt; self.shift_progress = min(100, self.timer/45*100)
+        self.timer += dt; self.shift_progress = min(100, self.timer/state.get_shift_time()*100)
         if self.shift_progress >= 100:
-            pay = state.work_shift(max(0.3, self.calculations/5))
+            pay = state.work_shift(max(0.3, self.calculations/5), track_race=True)
             state.add_notification(f"⚙️ Engineering shift done! ${pay:.2f}")
             state.promote(); state.save(); self.shift_active = False
 
@@ -769,7 +769,7 @@ class DesignStudioScreen:
                     else:
                         state.add_notification(f"🎨 Client wanted {self.target_style}, not {self.options[idx]}")
                     if self.designs_complete >= 4:
-                        pay = state.work_shift(1.0)
+                        pay = state.work_shift(1.0, track_race=True)
                         state.add_notification(f"🎨 All designs approved! ${pay:.2f}")
                         state.promote(); state.save(); self.shift_active = False
                     else:
@@ -777,9 +777,9 @@ class DesignStudioScreen:
 
     def update(self, dt):
         if not self.shift_active: return
-        self.timer += dt; self.shift_progress = min(100, self.timer/50*100)
+        self.timer += dt; self.shift_progress = min(100, self.timer/state.get_shift_time()*100)
         if self.shift_progress >= 100:
-            pay = state.work_shift(max(0.2, self.designs_complete/4))
+            pay = state.work_shift(max(0.2, self.designs_complete/4), track_race=True)
             state.add_notification(f"🎨 Design session done! ${pay:.2f}")
             state.promote(); state.save(); self.shift_active = False
 
@@ -865,16 +865,16 @@ class ProjectManagementScreen:
                             self.completed += 1
                             state.add_notification(f"📋 Task complete: {self.tasks[idx]['name']}!")
                         if self.completed >= len(self.tasks):
-                            pay = state.work_shift(1.0)
+                            pay = state.work_shift(1.0, track_race=True)
                             state.add_notification(f"📋 All projects managed! ${pay:.2f}")
                             state.promote(); state.save(); self.shift_active = False
 
     def update(self, dt):
         if not self.shift_active: return
-        self.timer += dt; self.shift_progress = min(100, self.timer/55*100)
+        self.timer += dt; self.shift_progress = min(100, self.timer / state.get_shift_time() * 100)
         self.resources = min(100, self.resources + 3 * dt)
         if self.shift_progress >= 100:
-            pay = state.work_shift(max(0.2, self.completed/max(len(self.tasks),1)))
+            pay = state.work_shift(max(0.2, self.completed/max(len(self.tasks),1)), track_race=True)
             state.add_notification(f"📋 Project management done! ${pay:.2f}")
             state.promote(); state.save(); self.shift_active = False
 
@@ -959,15 +959,15 @@ class CompanyStrategyScreen:
             state.add_notification(f"🏢 Declined: {dec['text'][:40]}...")
         
         if self.decisions_made >= len(self.decisions):
-            pay = state.work_shift(1.0)
+            pay = state.work_shift(1.0, track_race=True)
             state.add_notification(f"🏢 All executive decisions made! ${pay:.2f}")
             state.promote(); state.save(); self.shift_active = False
 
     def update(self, dt):
         if not self.shift_active: return
-        self.timer += dt; self.shift_progress = min(100, self.timer/60*100)
+        self.timer += dt; self.shift_progress = min(100, self.timer / state.get_shift_time() * 100)
         if self.shift_progress >= 100:
-            pay = state.work_shift(self.decisions_made/max(len(self.decisions),1))
+            pay = state.work_shift(self.decisions_made/max(len(self.decisions),1), track_race=True)
             state.add_notification(f"🏢 CEO session done! ${pay:.2f}")
             state.promote(); state.save(); self.shift_active = False
 

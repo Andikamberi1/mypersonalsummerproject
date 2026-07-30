@@ -71,11 +71,11 @@ class RaceSystem:
         self.player_completions += 1
     
     def _bot_activity(self):
-        """Simulate bot activity between races."""
+        """Simulate bot activity between races. Bots actively play minigames."""
         for name, entry in self.entries.items():
             if entry.is_player: continue
-            # Bots complete 0-3 minigames per interval
-            entry.minigames_done += random.randint(0, 3)
+            # Bots complete 2-8 minigames per interval — active competitors
+            entry.minigames_done += random.randint(2, 8)
     
     def get_time_remaining(self):
         """Seconds until next race resolution."""

@@ -29,26 +29,49 @@ class LeaderboardScreen(Screen):
             elif event.key == pygame.K_1: self.tab = 0
             elif event.key == pygame.K_2: self.tab = 1
             elif event.key == pygame.K_3: self.tab = 2
+            elif event.key == pygame.K_4: self.tab = 3
         if event.type == pygame.MOUSEBUTTONDOWN:
             w = SCREEN_W
-            for i, (label, tab_idx) in enumerate([("🏆 Levels",0),("💰 Money",1),("🌐 Server",2)]):
+            for i, (label, tab_idx) in enumerate([("🏆 Levels",0),("💰 Money",1),("🌐 Server",2),("🎖 Promos",3)]):
                 bx = w//2 - 210 + i*140
                 if bx < event.pos[0] < bx+130 and 90 < event.pos[1] < 130:
                     self.tab = tab_idx; self._load()
 
     def _load(self):
         self.loading = True
+        # Always include local player immediately
+        from ..state import state
+        self.data = [{
+            "name": state.player.name, "level": state.player.level,
+            "balance": state.player.balance, "career_title": state.player.career_title,
+            "promotions": state.player.promotions,
+            "_local": True
+        }] if state.player.name else []
+        
         import threading
         def fetch():
             try:
                 from ..multiplayer import mp
                 if self.tab == 0:
-                    self.data = mp._get("leaderboard", {"order": "level.desc", "limit":"20"})
+                    rows = mp._get("players", {"order": "level.desc", "limit":"20", "select":"name,level,balance,career_title"})
                 elif self.tab == 1:
-                    self.data = mp._get("leaderboard", {"order": "balance.desc", "limit":"20"})
+                    rows = mp._get("players", {"order": "balance.desc", "limit":"20", "select":"name,level,balance,career_title"})
+                elif self.tab == 2:
+                    rows = mp._get("players", {"order": "level.desc", "limit":"10", "select":"name,level,balance,career_title"})
                 else:
-                    self.data = mp._get("leaderboard", {"order": "level.desc", "limit":"10"})
-            except: self.data = []
+                    rows = []  # Promos tab — local only for now
+                if rows:
+                    # Merge with local data, dedupe
+                    seen = {state.player.name.lower()} if state.player.name else set()
+                    merged = []
+                    for r in rows:
+                        n = r.get('name','').lower()
+                        if n not in seen:
+                            merged.append(r)
+                            seen.add(n)
+                    self.data = self.data + merged
+            except:
+                pass
             self.loading = False
         threading.Thread(target=fetch, daemon=True).start()
 
@@ -60,9 +83,9 @@ class LeaderboardScreen(Screen):
         Label(w//2, 30, "🏆 LEADERBOARD", C.GOLD, 28, True, True).draw(screen)
 
         # Tabs
-        tabs = [("🏆 Levels",0),("💰 Money",1),("🌐 Server",2)]
+        tabs = [("🏆 Levels",0),("💰 Money",1),("🌐 Server",2),("🎖 Promos",3)]
         for i, (label, tab_idx) in enumerate(tabs):
-            bx = w//2 - 210 + i*140
+            bx = w//2 - 280 + i*140
             bg = C.ACCENT if self.tab == tab_idx else C.SURFACE2
             pygame.draw.rect(screen, bg, (bx, 90, 130, 38), border_radius=8)
             if self.tab == tab_idx: pygame.draw.rect(screen, C.GOLD, (bx, 90, 130, 38), 2, border_radius=8)
@@ -74,7 +97,7 @@ class LeaderboardScreen(Screen):
         elif not self.data:
             Label(w//2, 200, "No data yet — play more to appear!", C.DIM, 16, center=True).draw(screen)
         else:
-            sort_key = 'level' if self.tab == 0 else 'balance' if self.tab == 1 else 'level'
+            sort_key = 'level' if self.tab == 0 else 'balance' if self.tab == 1 else 'level' if self.tab == 2 else 'promotions'
             sorted_data = sorted(self.data, key=lambda r: r.get(sort_key, 0), reverse=True)
             for i, row in enumerate(sorted_data[:15]):
                 y = 150 + i*40
@@ -82,6 +105,7 @@ class LeaderboardScreen(Screen):
                 name = row.get('name','?')[:16]
                 lvl = row.get('level',0)
                 bal = row.get('balance',0)
+                promos = row.get('promotions',0)
                 career = row.get('career_title','')[:18]
                 is_you = state.player.name and name.lower() == state.player.name.lower()
                 c = C.GOLD if is_you else C.TEXT
@@ -93,10 +117,12 @@ class LeaderboardScreen(Screen):
                     Label(w//2+220, y+4, f"Lv {lvl}", C.ACCENT, 15, True).draw(screen)
                 elif self.tab == 1:
                     Label(w//2+220, y+4, f"${bal:,.0f}", C.GREEN, 15, True).draw(screen)
-                else:
+                elif self.tab == 2:
                     Label(w//2+220, y+4, f"Lv{lvl} ${bal:,.0f}", C.ACCENT, 13).draw(screen)
+                else:
+                    Label(w//2+220, y+4, f"🎖 {promos:.1f}", C.GOLD, 15, True).draw(screen)
 
-        Label(w//2, h-30, "ESC to close  |  1/2/3 switch tabs", C.DIM, 12, center=True).draw(screen)
+        Label(w//2, h-30, "ESC to close  |  1/2/3/4 switch tabs", C.DIM, 12, center=True).draw(screen)
 
 # ═══════════════════════════════════════════════
 # MAIN MENU
@@ -196,12 +222,12 @@ class MainMenu(Screen):
 
         # Stats if continuing
         if state.player.name:
-            info = _get_font(16).render(
-                f"Welcome back, {state.player.name} | {state.player.career_title} | "
-                f"Level {state.player.level} | Day {state.day}",
-                True, C.DIM)
-            screen.blit(info, info.get_rect(center=(cx, cy+260)))
+            Label(cx, cy-20, f"👤 {state.player.name} | Lv{state.player.level} | 💰 ${state.player.balance:,.0f}",
+                  C.TEXT, 16, center=True).draw(screen)
+        if state._won:
+            Label(cx, cy+5, "🏆 GAME COMPLETED — YOU OWN INSTABUILT! 🏆", C.GOLD, 17, True, True).draw(screen)
 
+        # Buttons
         for b in self.buttons:
             b.draw(screen)
 
@@ -404,18 +430,15 @@ class WorldMap(Screen):
         self.anim_t = 0
         self.hovered_loc = None
         self.show_career_shop = False
-        self.show_multiplayer = False
         self.career_shop_scroll = 0
         self.career_shop_sel = 0
-        self.mp_session_code = ""
-        self.mp_typing = False
-
         # ── 3D City Renderer ──
         from ..renderer3d import CityRenderer
         self.city = CityRenderer(game.w, game.h - 160)
         self._last_hover_building = None
         self.show_difficulty = False
         self.pending_travel_loc = None
+        self.buy_btn = None
 
         # ── Race ──
         try:
@@ -433,8 +456,8 @@ class WorldMap(Screen):
             self._handle_difficulty_event(event); return
         if self.show_career_shop:
             self._handle_career_shop_event(event); return
-        if self.show_multiplayer:
-            self._handle_mp_event(event); return
+        if event.type == pygame.MOUSEBUTTONDOWN and self.buy_btn:
+            self.buy_btn.handle_event(event); return
 
         if event.type == pygame.MOUSEMOTION:
             mx, my = event.pos
@@ -461,7 +484,6 @@ class WorldMap(Screen):
             elif k == pygame.K_w: self._work_quick()
             elif k == pygame.K_l: self.game.set_phase(Phase.LEADERBOARD)
             elif k == pygame.K_c: self.show_career_shop = True
-            elif k == pygame.K_m: self.show_multiplayer = True
 
     def _handle_career_shop_event(self, event):
         careers_list = [(cid, c) for cid, c in CAREERS.items()]
@@ -489,7 +511,12 @@ class WorldMap(Screen):
                         state.switch_career(cid)
                         self.show_career_shop = False
                     else:
-                        state.buy_career_unlock(cid)
+                        if state.is_career_unlocked(cid):
+                            state.unlocked_careers.add(cid)
+                            state.switch_career(cid)
+                            self.show_career_shop = False
+                        else:
+                            state.add_notification(f"🎖 Need more promotions for {career.title}")
             elif pygame.K_1 <= event.key <= pygame.K_9:
                 idx = event.key - pygame.K_1
                 if idx < len(careers_list):
@@ -498,8 +525,12 @@ class WorldMap(Screen):
                     if cid in state.unlocked_careers:
                         state.switch_career(cid)
                         self.show_career_shop = False
+                    elif state.is_career_unlocked(cid):
+                        state.unlocked_careers.add(cid)
+                        state.switch_career(cid)
+                        self.show_career_shop = False
                     else:
-                        state.buy_career_unlock(cid)
+                        state.add_notification(f"🎖 Need more promotions for {career.title}")
         if event.type == pygame.MOUSEBUTTONDOWN:
             mx, my = event.pos
             w, h = self.game.w, self.game.h
@@ -515,7 +546,12 @@ class WorldMap(Screen):
                         state.switch_career(cid)
                         self.show_career_shop = False
                     else:
-                        state.buy_career_unlock(cid)
+                        if state.is_career_unlocked(cid):
+                            state.unlocked_careers.add(cid)
+                            state.switch_career(cid)
+                            self.show_career_shop = False
+                        else:
+                            state.add_notification(f"🎖 Need more promotions for {career.title}")
                     break
         if event.type == pygame.MOUSEWHEEL:
             self.career_shop_scroll = max(0, self.career_shop_scroll - event.y * 30)
@@ -667,6 +703,13 @@ class WorldMap(Screen):
         state.add_notification(f"📍 {LOCATIONS[lid]['name']}")
         self.game.set_phase(Phase.CAREER_PLAY)
 
+    def _buy_company(self):
+        state._won = True
+        state.player.balance -= 6_000_000  # deduct the cost
+        state.add_notification("🎉 YOU BEAT INSTABUILT! 🎉")
+        state.save()
+        self.game.set_phase(Phase.VICTORY)
+
     def _work_quick(self):
         perf = random.uniform(0.5, 1.0)
         pay = state.work_shift(perf)
@@ -737,7 +780,7 @@ class WorldMap(Screen):
         by = h - hud_bot
         pygame.draw.rect(screen, (18, 22, 18), (0, by, w, hud_bot))
         Label(15, by+6, f"👤 {p.name} | {p.career_title}", C.WHITE, 16, True).draw(screen)
-        Label(15, by+28, f"{p.department} | ${p.salary:,}/yr | {p.experience_years:.1f}yrs", C.DIM, 13).draw(screen)
+        Label(15, by+28, f"{p.department} | ${p.salary:,}/yr | 🎖 {p.promotions:.1f} promos", C.DIM, 13).draw(screen)
         xp_pct = p.experience_points / max(p.level*100, 1)
         ProgressBar(15, by+48, 220, 10, xp_pct, C.ACCENT).draw(screen)
         Label(245, by+46, f"XP {p.experience_points:.0f}/{p.level*100}", C.DIM, 10).draw(screen)
@@ -772,9 +815,18 @@ class WorldMap(Screen):
         except: pass
 
         # Tips
-        tips = ["W:Work  C:Careers  M:Multi  L:Leaderboard  ESC:Menu",
+        tips = ["W:Work  C:Careers  L:Leaderboard  ESC:Menu",
                 "Click buildings to travel to construction sites"]
         Label(260, by+85, tips[int(self.anim_t*0.3)%len(tips)], C.DIM, 10).draw(screen)
+
+        # ── Buy Company Button (CEO + Lv150 + $6M) ──
+        p = state.player
+        if p.career_id == "ceo" and p.level >= 150 and p.balance >= 6_000_000 and not state._won:
+            self.buy_btn = Button(w//2 - 110, by - 55, 220, 40, "🏢 BUY COMPANY ($6M)", C.GOLD, font_size=14,
+                            callback=lambda: self._buy_company())
+            self.buy_btn.draw(screen)
+        else:
+            self.buy_btn = None
 
         # Bob message — prominent
         if state.bob_message and state.bob_message_timer > 0:
@@ -789,19 +841,12 @@ class WorldMap(Screen):
         for i, n in enumerate(reversed(state.notifications[-5:])):
             Label(15, by+85+i*16, n, C.YELLOW, 10).draw(screen)
 
-        # ── Difficulty overlay ──
-        if self.show_difficulty:
-            self._draw_difficulty(screen)
-
-        # ── Career Shop overlay ──
         if self.show_career_shop:
             self._draw_career_shop(screen)
 
-        # ── Multiplayer overlay ──
-        if self.show_multiplayer:
-            self._draw_multiplayer(screen)
-
-    # ── Difficulty Selector ──
+        # ── Difficulty overlay ──
+        if self.show_difficulty:
+            self._draw_difficulty(screen)
 
     def _draw_difficulty(self, screen):
         w, h = self.game.w, self.game.h
@@ -874,18 +919,21 @@ class WorldMap(Screen):
                 action = "ACTIVE" if cid == state.player.career_id else "SWITCH"
                 Label(px+pw-120, ry+12, action, C.GREEN if cid == state.player.career_id else C.ACCENT, 13, True).draw(screen)
             elif can_buy:
-                Label(px+pw-140, ry+4, f"${c.unlock_cost:,}", C.YELLOW, 14, True).draw(screen)
-                Label(px+pw-140, ry+24, f"Lv{c.unlock_level}+ {c.unlock_promotions}promos", C.DIM, 11).draw(screen)
-                bal_ok = state.player.balance >= c.unlock_cost
-                Label(px+pw-200, ry+12, "BUY" if bal_ok else "NEED $", 
-                      C.GREEN if bal_ok else C.RED, 14, True).draw(screen)
+                Label(px+pw-160, ry+4, f"🎖 {c.unlock_cost:.0f} promos", C.YELLOW, 14, True).draw(screen)
+                Label(px+pw-160, ry+24, f"Lv{c.unlock_level} required", C.DIM, 11).draw(screen)
+                Label(px+pw-240, ry+12, "EARN" if state.player.promotions >= c.unlock_cost else "NEED 🎖",
+                      C.GREEN if state.player.promotions >= c.unlock_cost else C.RED, 14, True).draw(screen)
             else:
-                Label(px+pw-120, ry+12, f"🔒 Lv{c.unlock_level}", C.RED, 13, True).draw(screen)
+                need = c.unlock_cost
+                lbl = f"🎖 {need:.0f}" if need > 0 else "🔒"
+                Label(px+pw-120, ry+12, lbl, C.RED, 13, True).draw(screen)
+                if need > 0:
+                    Label(px+pw-200, ry+12, f"Lv{c.unlock_level}", C.DIM, 11).draw(screen)
         screen.set_clip(None)
 
     # ── Multiplayer Lobby ──
 
-    def _draw_multiplayer(self, screen):
+    def _buy_company(self):
         w, h = self.game.w, self.game.h
         # Dim
         dim = pygame.Surface((w, h), pygame.SRCALPHA); dim.fill((0,0,0,170))
@@ -985,4 +1033,43 @@ class WorldMap(Screen):
         conn_btn = Button(px + pw//2 - 100, py + ph - 58, 200, 36, btn_label, btn_color, font_size=13)
         conn_btn.draw(screen)
 
-        Label(px + pw//2, py + ph - 70, "ESC to close  |  H=Host  J=Join  K=Connect", C.DIM, 10, center=True).draw(screen)
+# ═══════════════════════════════════════════════
+# VICTORY SCREEN
+# ═══════════════════════════════════════════════
+class VictoryScreen(Screen):
+    def handle_event(self, event):
+        if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+            state._won = True  # already won, keep flag
+            self.game.set_phase(Phase.WORLD_MAP)
+
+    def draw(self, screen):
+        w, h = SCREEN_W, SCREEN_H
+        screen.fill((0, 0, 0))
+        import time
+        t = time.time()
+        
+        # Animated gold particles
+        for i in range(40):
+            x = (w//2 + int(math.sin(t*2 + i*0.7) * w*0.4)) % w
+            y = int((h*0.3 + i*17 + t*60) % h)
+            r = 2 + i % 5
+            alpha = 120 + int(80 * math.sin(t*3 + i))
+            c = (255, 215, 0, min(255, alpha))
+            pygame.draw.circle(screen, c[:3], (x, y), r)
+
+        p = state.player
+        Label(w//2, h*0.15, "🏆 CONGRATULATIONS! 🏆", (255,215,0), 48, True, True).draw(screen)
+        Label(w//2, h*0.28, f"{p.name}, You've Built an Empire!", (255,255,255), 30, True, True).draw(screen)
+        Label(w//2, h*0.38, f"Level {p.level} — ${p.balance:,.0f} — Day {state.day}", C.ACCENT, 22, center=True).draw(screen)
+        
+        stats = [
+            f"🏭 Career: {p.career_title}  |  {p.experience_years:.1f} years",
+            f"💰 Total Earned: ${p.balance:,.0f}",
+            f"🔓 Careers Unlocked: {len(state.unlocked_careers)}/14",
+            f"👷 Bob is very proud of you!",
+        ]
+        for i, s in enumerate(stats):
+            Label(w//2, h*0.50 + i*32, s, C.TEXT, 17, center=True).draw(screen)
+
+        Label(w//2, h*0.78, "InstaBuilt is complete. You are a legend.", C.GOLD, 18, center=True).draw(screen)
+        Label(w//2, h*0.85, "Press any key or click to continue...", C.DIM, 14, center=True).draw(screen)

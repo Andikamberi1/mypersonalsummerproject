@@ -1,17 +1,17 @@
 {
   "player": {
-    "name": "V",
-    "age": 25,
-    "education": "HS",
+    "name": "a",
+    "age": 18,
+    "education": "High School Diploma",
     "career_id": "ceo",
     "career_title": "Chief Executive Officer",
     "department": "Executive",
     "location_id": "office",
     "salary": 200000,
-    "experience_years": 2.728000000000002,
-    "experience_points": 264.24242855242164,
-    "level": 55,
-    "balance": 1622438.339177356,
+    "experience_years": 1.7320000000000013,
+    "experience_points": 553.7220847937024,
+    "level": 75,
+    "balance": 1280700.0080240336,
     "skills": {
       "Assembly": 0,
       "Quality Inspection": 0,
@@ -36,11 +36,11 @@
     "achievements": [],
     "completed_contracts": 0,
     "reputation": 0,
-    "promotions": 0,
-    "days_worked": 682,
+    "promotions": 92.57745037228469,
+    "days_worked": 433,
     "current_phase": "world_map",
     "company_stats": {
-      "reputation": 76.10681818460263,
+      "reputation": 50,
       "bank_balance": 5000000,
       "employees": 120,
       "active_contracts": 8,
@@ -49,15 +49,14 @@
       "expansion_level": 1
     }
   },
-  "day": 683,
+  "day": 434,
   "time_of_day": 9.0,
   "unlocked_careers": [
-    "carpenter",
-    "factory_worker",
+    "crane_operator",
     "truck_driver",
-    "welder",
     "forklift_operator",
     "ceo",
-    "project_manager"
-  ]
+    "factory_worker"
+  ],
+  "won": false
 }

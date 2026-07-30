@@ -59,6 +59,7 @@ class Phase(Enum):
     CAREER_PLAY   = "career_play"
     COMPANY_MGMT  = "company_mgmt"
     LEADERBOARD   = "leaderboard"
+    VICTORY       = "victory"
 
 # ── Locations ──
 LOCATIONS = {
@@ -159,7 +160,7 @@ CAREERS: Dict[str, Career] = {
             ("Fleet Supervisor", 6, 68000),
             ("Logistics Manager", 10, 85000),
         ],
-        unlock_cost=8000, unlock_promotions=0, unlock_level=3,
+        unlock_cost=5, unlock_promotions=0, unlock_level=3,
     ),
     "crane_operator": Career(
         id="crane_operator",
@@ -181,7 +182,7 @@ CAREERS: Dict[str, Career] = {
             ("Lift Director", 6, 90000),
             ("Site Superintendent", 10, 120000),
         ],
-        unlock_cost=15000, unlock_promotions=1, unlock_level=5,
+        unlock_cost=15, unlock_promotions=0, unlock_level=8,
     ),
     # ── Trades Careers ──
     "welder": Career(
@@ -204,7 +205,7 @@ CAREERS: Dict[str, Career] = {
             ("Welding Inspector", 5, 65000),
             ("Fabrication Manager", 8, 88000),
         ],
-        unlock_cost=5000, unlock_promotions=0, unlock_level=2,
+        unlock_cost=3, unlock_promotions=0, unlock_level=6,
     ),
     "carpenter": Career(
         id="carpenter",
@@ -226,7 +227,7 @@ CAREERS: Dict[str, Career] = {
             ("Lead Carpenter", 6, 65000),
             ("Construction Foreman", 9, 85000),
         ],
-        unlock_cost=5000, unlock_promotions=0, unlock_level=2,
+        unlock_cost=3, unlock_promotions=0, unlock_level=6,
     ),
     "electrician": Career(
         id="electrician",
@@ -248,7 +249,7 @@ CAREERS: Dict[str, Career] = {
             ("Electrical Supervisor", 7, 82000),
             ("MEP Coordinator", 10, 105000),
         ],
-        unlock_cost=4000, unlock_promotions=0, unlock_level=3,
+        unlock_cost=6, unlock_promotions=0, unlock_level=4,
     ),
     # ── Office Careers ──
     "sales_rep": Career(
@@ -271,7 +272,7 @@ CAREERS: Dict[str, Career] = {
             ("Regional Sales Manager", 5, 100000),
             ("VP of Sales", 10, 180000),
         ],
-        unlock_cost=8000, unlock_promotions=0, unlock_level=3,
+        unlock_cost=4, unlock_promotions=0, unlock_level=8,
     ),
     "marketing_specialist": Career(
         id="marketing_specialist",
@@ -293,7 +294,7 @@ CAREERS: Dict[str, Career] = {
             ("Brand Director", 6, 85000),
             ("CMO", 12, 160000),
         ],
-        unlock_cost=8000, unlock_promotions=0, unlock_level=3,
+        unlock_cost=4, unlock_promotions=0, unlock_level=8,
     ),
     "hr_manager": Career(
         id="hr_manager",
@@ -315,7 +316,7 @@ CAREERS: Dict[str, Career] = {
             ("HR Director", 7, 95000),
             ("Chief People Officer", 12, 150000),
         ],
-        unlock_cost=5000, unlock_promotions=0, unlock_level=4,
+        unlock_cost=8, unlock_promotions=0, unlock_level=5,
     ),
     # ── Professional Careers ──
     "engineer": Career(
@@ -338,7 +339,7 @@ CAREERS: Dict[str, Career] = {
             ("Lead Engineer", 6, 105000),
             ("Engineering Director", 10, 150000),
         ],
-        unlock_cost=20000, unlock_promotions=2, unlock_level=7,
+        unlock_cost=20, unlock_promotions=0, unlock_level=20,
     ),
     "architect": Career(
         id="architect",
@@ -360,7 +361,7 @@ CAREERS: Dict[str, Career] = {
             ("Design Director", 8, 110000),
             ("Chief Architect", 12, 160000),
         ],
-        unlock_cost=20000, unlock_promotions=2, unlock_level=7,
+        unlock_cost=20, unlock_promotions=0, unlock_level=20,
     ),
     "project_manager": Career(
         id="project_manager",
@@ -382,7 +383,7 @@ CAREERS: Dict[str, Career] = {
             ("Program Manager", 8, 125000),
             ("VP of Operations", 12, 175000),
         ],
-        unlock_cost=25000, unlock_promotions=3, unlock_level=8,
+        unlock_cost=30, unlock_promotions=0, unlock_level=12,
     ),
 }
 
@@ -403,7 +404,7 @@ CEO_CAREER = Career(
                 "manage the executive team, and drive company growth.",
     gameplay_type="company_strategy",
     promotion_path=[],  # Top of the ladder
-    unlock_cost=100000, unlock_promotions=5, unlock_level=15,
+    unlock_cost=50, unlock_promotions=0, unlock_level=25,
 )
 
 # Add CEO to the main dict so career shop + all loops see it
