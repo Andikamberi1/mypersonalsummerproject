@@ -1,17 +1,17 @@
 {
   "player": {
-    "name": "lol",
-    "age": 40,
-    "education": "High School Diploma",
-    "career_id": "factory_worker",
+    "name": "V",
+    "age": 25,
+    "education": "HS",
+    "career_id": "ceo",
     "career_title": "Factory Worker",
     "department": "Manufacturing",
     "location_id": "factory",
     "salary": 32000,
-    "experience_years": 0.8400000000000006,
-    "experience_points": 7978.548899173351,
-    "level": 157,
-    "balance": -15850107.746458633,
+    "experience_years": 0.0,
+    "experience_points": 0.0,
+    "level": 150,
+    "balance": 2000000,
     "skills": {
       "Assembly": 0,
       "Quality Inspection": 0,
@@ -36,8 +36,8 @@
     "achievements": [],
     "completed_contracts": 0,
     "reputation": 0,
-    "promotions": 44.43437836459072,
-    "days_worked": 210,
+    "promotions": 0,
+    "days_worked": 0,
     "current_phase": "world_map",
     "company_stats": {
       "reputation": 50,
@@ -49,11 +49,11 @@
       "expansion_level": 1
     }
   },
-  "day": 211,
+  "day": 1,
   "time_of_day": 9.0,
   "unlocked_careers": [
-    "forklift_operator",
-    "factory_worker"
+    "factory_worker",
+    "forklift_operator"
   ],
   "won": true
 }

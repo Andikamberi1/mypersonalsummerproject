@@ -178,7 +178,7 @@ class MainMenu(Screen):
         if self.bob_tutorial:
             if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
                 self.bob_step += 1
-                if self.bob_step >= 9:
+                if self.bob_step >= 10:
                     self.bob_tutorial = False
                     # Write flag file — never touch state.save() here
                     import os
@@ -246,7 +246,7 @@ class MainMenu(Screen):
             b.draw(screen)
 
         # ── Bob Tutorial Dialog ──
-        if self.bob_tutorial and self.bob_step < 9:
+        if self.bob_tutorial and self.bob_step < 10:
             steps = [
                 ("👋 Welcome! — Bob the Builder", "Hey there! I'm Bob, your site mentor.\nI'll show you around InstaBuilt.\n\nClick or press any key to continue..."),
                 ("🏭 Getting a Job", "Start by applying for a job.\nClick 'Apply for a Job' and pick\nFactory Worker or Forklift Operator."),
@@ -257,6 +257,7 @@ class MainMenu(Screen):
                 ("💡 Keyboard Shortcuts", "W = Quick work  |  C = Career shop\nM = Multiplayer  |  L = Leaderboard\nQ/E = Rotate camera  |  Scroll = Zoom"),
                 ("🔑 Unlocking Careers", "Level up to unlock new careers.\nUse your salary to buy them (press C).\nEngineer at Lv6 costs $8,000."),
                 ("👍 You're Ready!", "That's everything! Work hard,\nlevel up, and I'll be here cheering.\nGood luck out there!"),
+                ("🏢 Buying the Company", "The ultimate goal: reach Level 150,\nbecome CEO, and save up $6 million!\nThen press B on the city map to\nBUY INSTABUILT and win the game!"),
             ]
             title, msg = steps[self.bob_step]
             dw, dh = 500, 340
@@ -750,6 +751,7 @@ class WorldMap(Screen):
 
     def _confirm_buy(self):
         """Actually complete the game — double-check affordable."""
+        self.show_buy_confirm = False
         if state.player.balance < 6_000_000:
             state.add_notification("❌ Not enough money!")
             return
@@ -761,6 +763,7 @@ class WorldMap(Screen):
 
     def _reset_account(self):
         """Start fresh — wipe save and go to main menu."""
+        self.show_buy_confirm = False
         import os, json
         state._won = False
         save_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "savegame.json")
@@ -950,9 +953,9 @@ class WorldMap(Screen):
         Label(px+pw//2, py+90, f"Lv{state.player.level} · CEO · ${state.player.balance:,.0f}", C.ACCENT, 15, center=True).draw(screen)
         # Buttons
         self._confirm_btn = Button(px+30, py+140, 190, 45, "✅ Claim Company ($6M)", C.GREEN, font_size=14,
-                                    callback=lambda: (setattr(self,'show_buy_confirm',False), self._confirm_buy()))
+                                    callback=self._confirm_buy)
         self._reset_btn = Button(px+240, py+140, 190, 45, "🔄 Start Fresh", C.RED, font_size=14,
-                                  callback=lambda: (setattr(self,'show_buy_confirm',False), self._reset_account()))
+                                  callback=self._reset_account)
         self._confirm_btn.draw(screen)
         self._reset_btn.draw(screen)
         Label(px+pw//2, py+210, "ESC to cancel", C.DIM, 12, center=True).draw(screen)

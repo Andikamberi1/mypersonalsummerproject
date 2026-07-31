@@ -8,10 +8,10 @@
     "department": "Executive",
     "location_id": "office",
     "salary": 200000,
-    "experience_years": 3.884000000000003,
-    "experience_points": 1894.2916047888589,
-    "level": 111,
-    "balance": 3822978.005113782,
+    "experience_years": 7.139999999999657,
+    "experience_points": 6232.176603148194,
+    "level": 150,
+    "balance": 7803952.974662433,
     "skills": {
       "Assembly": 0,
       "Quality Inspection": 0,
@@ -36,8 +36,8 @@
     "achievements": [],
     "completed_contracts": 0,
     "reputation": 0,
-    "promotions": 206.27755207228398,
-    "days_worked": 971,
+    "promotions": 378.9878886791332,
+    "days_worked": 1785,
     "current_phase": "world_map",
     "company_stats": {
       "reputation": 50,
@@ -49,12 +49,12 @@
       "expansion_level": 1
     }
   },
-  "day": 972,
+  "day": 1786,
   "time_of_day": 9.0,
   "unlocked_careers": [
     "ceo",
-    "factory_worker",
-    "forklift_operator"
+    "forklift_operator",
+    "factory_worker"
   ],
-  "won": false
+  "won": true
 }
