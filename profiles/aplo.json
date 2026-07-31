@@ -6,12 +6,12 @@
     "career_id": "ceo",
     "career_title": "Chief Executive Officer",
     "department": "Executive",
-    "location_id": "office",
+    "location_id": "site_c",
     "salary": 200000,
-    "experience_years": 7.139999999999657,
-    "experience_points": 6232.176603148194,
-    "level": 150,
-    "balance": 7803952.974662433,
+    "experience_years": 7.279999999999641,
+    "experience_points": 6240.6314493939935,
+    "level": 152,
+    "balance": 8061143.525476599,
     "skills": {
       "Assembly": 0,
       "Quality Inspection": 0,
@@ -36,25 +36,25 @@
     "achievements": [],
     "completed_contracts": 0,
     "reputation": 0,
-    "promotions": 378.9878886791332,
-    "days_worked": 1785,
+    "promotions": 387.06492302305696,
+    "days_worked": 1820,
     "current_phase": "world_map",
     "company_stats": {
-      "reputation": 50,
-      "bank_balance": 5000000,
+      "reputation": 86,
+      "bank_balance": 1000000,
       "employees": 120,
       "active_contracts": 8,
       "factory_output": 500,
-      "market_share": 12.5,
+      "market_share": 19.31315453395044,
       "expansion_level": 1
     }
   },
-  "day": 1786,
+  "day": 1821,
   "time_of_day": 9.0,
   "unlocked_careers": [
+    "factory_worker",
     "ceo",
-    "forklift_operator",
-    "factory_worker"
+    "forklift_operator"
   ],
   "won": true
 }

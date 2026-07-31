@@ -166,7 +166,7 @@ class MainMenu(Screen):
 
     def _continue_game(self):
         if state.load():
-            self.game.set_phase(Phase.WORLD_MAP)
+            self.game.set_phase(state.phase)
 
     def _show_help(self):
         self.help_visible = not self.help_visible
@@ -731,7 +731,7 @@ class WorldMap(Screen):
     def _buy_company(self):
         """Show confirmation panel — guard against invalid states."""
         if state._won:
-            state.add_notification("🏆 You already own the company!")
+            self.game.set_phase(Phase.VICTORY)
             return
         if state.player.balance < 6_000_000:
             state.add_notification(f"❌ Need $6M to buy! You have ${state.player.balance:,.0f}")
@@ -841,6 +841,8 @@ class WorldMap(Screen):
         is_ceo = p.career_id == "ceo" or "CEO" in str(p.career_title)
         if is_ceo and p.level >= 150 and p.balance >= 6_000_000 and not state._won:
             Label(w//2+120, 12, "🏢 PRESS B TO BUY INSTABUILT ($6M)", C.GOLD, 16, True, True).draw(screen)
+        elif state._won:
+            Label(w//2+120, 12, "🏆 PRESS B TO VIEW VICTORY SCREEN", C.GOLD, 16, True, True).draw(screen)
         Label(w-320, 12, f"💰 ${p.balance:,.0f}", C.GREEN, 16, True).draw(screen)
         Label(w-120, 12, f"⭐ Lv{p.level}", C.YELLOW, 16).draw(screen)
 
@@ -1019,10 +1021,49 @@ class WorldMap(Screen):
 # VICTORY SCREEN
 # ═══════════════════════════════════════════════
 class VictoryScreen(Screen):
+    def __init__(self, game):
+        super().__init__(game)
+        w, h = SCREEN_W, SCREEN_H
+        btn_w, btn_h, gap = 220, 54, 20
+        total_w = btn_w * 2 + gap
+        start_x = w//2 - total_w//2
+        btn_y = int(h*0.85)
+        # Buttons are built ONCE here (not every draw() frame) — recreating
+        # a Button on every frame was wiping its pressed-state between the
+        # mouse-down and mouse-up events, which is why Continue didn't work.
+        self.continue_btn = Button(start_x, btn_y, btn_w, btn_h, "Continue", C.GOLD,
+                                    text_color=(0,0,0), font_size=20, callback=self._continue)
+        self.start_over_btn = Button(start_x + btn_w + gap, btn_y, btn_w, btn_h, "Start Over", C.RED,
+                                      font_size=20, callback=self._start_over)
+
+    def _continue(self):
+        state._won = True  # already won, keep flag
+        self.game.set_phase(Phase.WORLD_MAP)
+
+    def _start_over(self):
+        """Wipe the save and go back to the main menu, fresh."""
+        import os
+        state._won = False
+        save_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "savegame.json")
+        if os.path.exists(save_path):
+            os.remove(save_path)
+        try:
+            from ..auth import get_save_path
+            if state._profile:
+                profile_path = get_save_path(state._profile)
+                if os.path.exists(profile_path):
+                    os.remove(profile_path)
+        except Exception:
+            pass
+        state.__init__()
+        state.save()
+        self.game.set_phase(Phase.MAIN_MENU)
+
     def handle_event(self, event):
-        if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
-            state._won = True  # already won, keep flag
-            self.game.set_phase(Phase.WORLD_MAP)
+        # Only these two buttons dismiss the victory screen —
+        # stray keypresses/clicks elsewhere no longer close it early.
+        self.continue_btn.handle_event(event)
+        self.start_over_btn.handle_event(event)
 
     def draw(self, screen):
         w, h = SCREEN_W, SCREEN_H
@@ -1054,4 +1095,6 @@ class VictoryScreen(Screen):
             Label(w//2, h*0.50 + i*32, s, C.TEXT, 17, center=True).draw(screen)
 
         Label(w//2, h*0.78, "InstaBuilt is complete. You are a legend.", C.GOLD, 18, center=True).draw(screen)
-        Label(w//2, h*0.85, "Press any key or click to continue...", C.DIM, 14, center=True).draw(screen)
+
+        self.continue_btn.draw(screen)
+        self.start_over_btn.draw(screen)

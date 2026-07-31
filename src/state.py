@@ -263,7 +263,9 @@ class GameState:
         self.time_of_day = data.get("time_of_day", 9.0)
         self.unlocked_careers = set(data.get("unlocked_careers", ["factory_worker", "forklift_operator"]))
         self._won = data.get("won", False)
-        if self.player.career_id:
+        if self._won:
+            self.phase = Phase.VICTORY
+        elif self.player.career_id:
             self.phase = Phase.WORLD_MAP
         return True
 
