@@ -8,6 +8,14 @@ from .constants import CAREERS, CEO_CAREER, Phase
 
 SAVE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "savegame.json")
 
+def _profile_save_path(profile_name):
+    if not profile_name:
+        return SAVE_PATH
+    import os as _os
+    d = _os.path.join(_os.path.dirname(_os.path.dirname(__file__)), "profiles")
+    _os.makedirs(d, exist_ok=True)
+    return _os.path.join(d, f"{profile_name}.json")
+
 @dataclass
 class PlayerState:
     name: str = ""
@@ -56,6 +64,7 @@ class GameState:
         self.bob_message = ""
         self.bob_message_timer = 0.0
         self._won = False
+        self._profile = ""
         self.selected_career: Optional[str] = None
         self.unlocked_careers: set = {"factory_worker", "forklift_operator"}  # starters
 
@@ -176,12 +185,14 @@ class GameState:
         daily_pay = self.player.salary / 260
         bonus = daily_pay * effective_perf * 0.5
         self.player.balance += (daily_pay + bonus) * pay_mul
+        if self.player.balance < 0:
+            self.player.balance = max(0, self.player.balance)  # floor
         self.player.experience_years += 0.004  # ~1 day
         self.day += 1
         
         # ── Win condition: Lv150 + $6M + CEO ──
         if self.player.level >= 150 and self.player.balance >= 6_000_000 and not self._won:
-            if self.player.career_id == "ceo":
+            if self.player.career_id == "ceo" or "CEO" in str(self.player.career_title):
                 self._won = True
                 self.notifications.append("🎉 YOU BEAT INSTABUILT! 🎉")
                 from .constants import Phase
@@ -224,7 +235,11 @@ class GameState:
         if len(self.notifications) > 20:
             self.notifications.pop(0)
 
+    def set_profile(self, name):
+        self._profile = name.strip()
+
     def save(self):
+        path = _profile_save_path(self._profile)
         data = {
             "player": asdict(self.player),
             "day": self.day,
@@ -232,13 +247,16 @@ class GameState:
             "unlocked_careers": list(self.unlocked_careers),
             "won": self._won,
         }
-        with open(SAVE_PATH, "w") as f:
+        with open(path, "w") as f:
             json.dump(data, f, indent=2)
 
-    def load(self):
-        if not os.path.exists(SAVE_PATH):
+    def load(self, profile=""):
+        if profile:
+            self._profile = profile
+        path = _profile_save_path(self._profile)
+        if not os.path.exists(path):
             return False
-        with open(SAVE_PATH, "r") as f:
+        with open(path, "r") as f:
             data = json.load(f)
         self.player = PlayerState(**data["player"])
         self.day = data.get("day", 1)

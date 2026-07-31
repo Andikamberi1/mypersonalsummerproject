@@ -1,17 +1,17 @@
 {
   "player": {
-    "name": "a",
-    "age": 18,
+    "name": "lol",
+    "age": 40,
     "education": "High School Diploma",
-    "career_id": "ceo",
-    "career_title": "Chief Executive Officer",
-    "department": "Executive",
-    "location_id": "office",
-    "salary": 200000,
-    "experience_years": 1.7320000000000013,
-    "experience_points": 553.7220847937024,
-    "level": 75,
-    "balance": 1280700.0080240336,
+    "career_id": "factory_worker",
+    "career_title": "Factory Worker",
+    "department": "Manufacturing",
+    "location_id": "factory",
+    "salary": 32000,
+    "experience_years": 0.8400000000000006,
+    "experience_points": 7978.548899173351,
+    "level": 157,
+    "balance": -15850107.746458633,
     "skills": {
       "Assembly": 0,
       "Quality Inspection": 0,
@@ -36,8 +36,8 @@
     "achievements": [],
     "completed_contracts": 0,
     "reputation": 0,
-    "promotions": 92.57745037228469,
-    "days_worked": 433,
+    "promotions": 44.43437836459072,
+    "days_worked": 210,
     "current_phase": "world_map",
     "company_stats": {
       "reputation": 50,
@@ -49,14 +49,11 @@
       "expansion_level": 1
     }
   },
-  "day": 434,
+  "day": 211,
   "time_of_day": 9.0,
   "unlocked_careers": [
-    "crane_operator",
-    "truck_driver",
     "forklift_operator",
-    "ceo",
     "factory_worker"
   ],
-  "won": false
+  "won": true
 }

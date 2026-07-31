@@ -1,0 +1,60 @@
+{
+  "player": {
+    "name": "aplo",
+    "age": 39,
+    "education": "High School Diploma",
+    "career_id": "ceo",
+    "career_title": "Chief Executive Officer",
+    "department": "Executive",
+    "location_id": "office",
+    "salary": 200000,
+    "experience_years": 3.884000000000003,
+    "experience_points": 1894.2916047888589,
+    "level": 111,
+    "balance": 3822978.005113782,
+    "skills": {
+      "Assembly": 0,
+      "Quality Inspection": 0,
+      "Machine Operation": 0,
+      "Forklift Operation": 0,
+      "Inventory Management": 0,
+      "Commercial Driving": 0,
+      "Crane Operation": 0,
+      "Welding": 0,
+      "Carpentry": 0,
+      "Electrical": 0,
+      "Negotiation": 0,
+      "Marketing": 0,
+      "HR Management": 0,
+      "Engineering": 0,
+      "Architecture": 0,
+      "Project Management": 0,
+      "Leadership": 0,
+      "Strategy": 0,
+      "Finance": 0
+    },
+    "achievements": [],
+    "completed_contracts": 0,
+    "reputation": 0,
+    "promotions": 206.27755207228398,
+    "days_worked": 971,
+    "current_phase": "world_map",
+    "company_stats": {
+      "reputation": 50,
+      "bank_balance": 5000000,
+      "employees": 120,
+      "active_contracts": 8,
+      "factory_output": 500,
+      "market_share": 12.5,
+      "expansion_level": 1
+    }
+  },
+  "day": 972,
+  "time_of_day": 9.0,
+  "unlocked_careers": [
+    "ceo",
+    "factory_worker",
+    "forklift_operator"
+  ],
+  "won": false
+}

@@ -147,7 +147,18 @@ class MainMenu(Screen):
         self.help_visible = False
         self.bob_tutorial = False
         self.bob_step = 0
-        # Show Bob tutorial on first launch — use a flag file, not state
+        self.show_profile = False
+        self.profile_input = ""
+        self.profile_error = ""
+        # Try to auto-load last profile
+        try:
+            from ..auth import get_last_user
+            last = get_last_user()
+            if last:
+                state.set_profile(last)
+                state.load(last)
+        except: pass
+        # Show Bob tutorial on first launch
         import os
         flag_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", ".bob_done")
         if not os.path.exists(flag_path):
@@ -226,6 +237,9 @@ class MainMenu(Screen):
                   C.TEXT, 16, center=True).draw(screen)
         if state._won:
             Label(cx, cy+5, "🏆 GAME COMPLETED — YOU OWN INSTABUILT! 🏆", C.GOLD, 17, True, True).draw(screen)
+        # Profile info
+        if state._profile:
+            Label(cx, cy+30, f"📁 Profile: {state._profile}", C.DIM, 13, center=True).draw(screen)
 
         # Buttons
         for b in self.buttons:
@@ -326,6 +340,12 @@ class JobApplication(Screen):
         education = self.edu_choices[self.edu_idx]
         career_id = self.career_list[self.selected_career_idx][0]
         if state.apply_for_job(name, age, education, career_id):
+            # Register profile
+            try:
+                from ..auth import create_profile, login
+                create_profile(name)
+                state.set_profile(name)
+            except: pass
             state.save()
             self.game.set_phase(Phase.WORLD_MAP)
         else:
@@ -439,6 +459,7 @@ class WorldMap(Screen):
         self.show_difficulty = False
         self.pending_travel_loc = None
         self.buy_btn = None
+        self.show_buy_confirm = False
 
         # ── Race ──
         try:
@@ -454,6 +475,8 @@ class WorldMap(Screen):
     def handle_event(self, event):
         if self.show_difficulty:
             self._handle_difficulty_event(event); return
+        if self.show_buy_confirm:
+            self._handle_buy_confirm_event(event); return
         if self.show_career_shop:
             self._handle_career_shop_event(event); return
         if event.type == pygame.MOUSEBUTTONDOWN and self.buy_btn:
@@ -484,6 +507,7 @@ class WorldMap(Screen):
             elif k == pygame.K_w: self._work_quick()
             elif k == pygame.K_l: self.game.set_phase(Phase.LEADERBOARD)
             elif k == pygame.K_c: self.show_career_shop = True
+            elif k == pygame.K_b: self._buy_company()
 
     def _handle_career_shop_event(self, event):
         careers_list = [(cid, c) for cid, c in CAREERS.items()]
@@ -704,11 +728,48 @@ class WorldMap(Screen):
         self.game.set_phase(Phase.CAREER_PLAY)
 
     def _buy_company(self):
+        """Show confirmation panel — guard against invalid states."""
+        if state._won:
+            state.add_notification("🏆 You already own the company!")
+            return
+        if state.player.balance < 6_000_000:
+            state.add_notification(f"❌ Need $6M to buy! You have ${state.player.balance:,.0f}")
+            return
+        self.show_buy_confirm = True
+
+    def _handle_buy_confirm_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.show_buy_confirm = False
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if hasattr(self,'_confirm_btn') and self._confirm_btn.rect.collidepoint(event.pos):
+                self._confirm_btn.callback()
+            elif hasattr(self,'_reset_btn') and self._reset_btn.rect.collidepoint(event.pos):
+                self._reset_btn.callback()
+            else:
+                self.show_buy_confirm = False  # click outside dismisses
+
+    def _confirm_buy(self):
+        """Actually complete the game — double-check affordable."""
+        if state.player.balance < 6_000_000:
+            state.add_notification("❌ Not enough money!")
+            return
         state._won = True
-        state.player.balance -= 6_000_000  # deduct the cost
+        state.player.balance -= 6_000_000
         state.add_notification("🎉 YOU BEAT INSTABUILT! 🎉")
         state.save()
         self.game.set_phase(Phase.VICTORY)
+
+    def _reset_account(self):
+        """Start fresh — wipe save and go to main menu."""
+        import os, json
+        state._won = False
+        save_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "savegame.json")
+        if os.path.exists(save_path):
+            os.remove(save_path)
+        # Reset state in-memory
+        state.__init__()
+        state.save()
+        self.game.set_phase(Phase.MAIN_MENU)
 
     def _work_quick(self):
         perf = random.uniform(0.5, 1.0)
@@ -773,6 +834,10 @@ class WorldMap(Screen):
         p = state.player
         Label(12, 12, f"InstaBuilt City", C.WHITE, 16, True).draw(screen)
         Label(w//2-60, 12, f"Day {state.day}", C.ACCENT, 16, True).draw(screen)
+        # Buy Company banner — unmissable gold in top bar
+        is_ceo = p.career_id == "ceo" or "CEO" in str(p.career_title)
+        if is_ceo and p.level >= 150 and p.balance >= 6_000_000 and not state._won:
+            Label(w//2+120, 12, "🏢 PRESS B TO BUY INSTABUILT ($6M)", C.GOLD, 16, True, True).draw(screen)
         Label(w-320, 12, f"💰 ${p.balance:,.0f}", C.GREEN, 16, True).draw(screen)
         Label(w-120, 12, f"⭐ Lv{p.level}", C.YELLOW, 16).draw(screen)
 
@@ -819,16 +884,7 @@ class WorldMap(Screen):
                 "Click buildings to travel to construction sites"]
         Label(260, by+85, tips[int(self.anim_t*0.3)%len(tips)], C.DIM, 10).draw(screen)
 
-        # ── Buy Company Button (CEO + Lv150 + $6M) ──
-        p = state.player
-        if p.career_id == "ceo" and p.level >= 150 and p.balance >= 6_000_000 and not state._won:
-            self.buy_btn = Button(w//2 - 110, by - 55, 220, 40, "🏢 BUY COMPANY ($6M)", C.GOLD, font_size=14,
-                            callback=lambda: self._buy_company())
-            self.buy_btn.draw(screen)
-        else:
-            self.buy_btn = None
-
-        # Bob message — prominent
+        # Bob message
         if state.bob_message and state.bob_message_timer > 0:
             bob_w = min(w - 40, 600)
             bob_x = (w - bob_w)//2
@@ -843,6 +899,10 @@ class WorldMap(Screen):
 
         if self.show_career_shop:
             self._draw_career_shop(screen)
+
+        # ── Buy Company Confirmation ──
+        if self.show_buy_confirm:
+            self._draw_buy_confirm(screen)
 
         # ── Difficulty overlay ──
         if self.show_difficulty:
@@ -875,6 +935,27 @@ class WorldMap(Screen):
             Label(px+65,by+8,label,C.WHITE,14).draw(screen)
         
         Label(px+pw//2,py+ph-25,"ESC to cancel",C.DIM,11,center=True).draw(screen)
+
+    # ── Buy Company Confirm ──
+
+    def _draw_buy_confirm(self, screen):
+        w, h = self.game.w, self.game.h
+        dim = pygame.Surface((w,h),pygame.SRCALPHA); dim.fill((0,0,0,180))
+        screen.blit(dim,(0,0))
+        pw,ph = 450,260; px,py = (w-pw)//2, (h-ph)//2
+        pygame.draw.rect(screen,C.SURFACE,(px,py,pw,ph),border_radius=14)
+        pygame.draw.rect(screen,C.GOLD,(px,py,pw,ph),3,border_radius=14)
+        Label(px+pw//2, py+25, "🏢 BUY INSTABUILT?", C.GOLD, 24, True, True).draw(screen)
+        Label(px+pw//2, py+65, "You've met the requirements!", C.TEXT, 16, center=True).draw(screen)
+        Label(px+pw//2, py+90, f"Lv{state.player.level} · CEO · ${state.player.balance:,.0f}", C.ACCENT, 15, center=True).draw(screen)
+        # Buttons
+        self._confirm_btn = Button(px+30, py+140, 190, 45, "✅ Claim Company ($6M)", C.GREEN, font_size=14,
+                                    callback=lambda: (setattr(self,'show_buy_confirm',False), self._confirm_buy()))
+        self._reset_btn = Button(px+240, py+140, 190, 45, "🔄 Start Fresh", C.RED, font_size=14,
+                                  callback=lambda: (setattr(self,'show_buy_confirm',False), self._reset_account()))
+        self._confirm_btn.draw(screen)
+        self._reset_btn.draw(screen)
+        Label(px+pw//2, py+210, "ESC to cancel", C.DIM, 12, center=True).draw(screen)
 
     # ── Career Shop ──
 
@@ -930,108 +1011,6 @@ class WorldMap(Screen):
                 if need > 0:
                     Label(px+pw-200, ry+12, f"Lv{c.unlock_level}", C.DIM, 11).draw(screen)
         screen.set_clip(None)
-
-    # ── Multiplayer Lobby ──
-
-    def _buy_company(self):
-        w, h = self.game.w, self.game.h
-        # Dim
-        dim = pygame.Surface((w, h), pygame.SRCALPHA); dim.fill((0,0,0,170))
-        screen.blit(dim, (0, 0))
-
-        pw, ph = 620, 440
-        px, py = (w - pw) // 2, (h - ph) // 2
-
-        # Main panel
-        pygame.draw.rect(screen, C.SURFACE, (px, py, pw, ph), border_radius=14)
-        pygame.draw.rect(screen, C.PURPLE, (px, py, pw, ph), 3, border_radius=14)
-
-        # Header
-        Label(px + pw//2, py + 18, "🌐 MULTIPLAYER LOBBY", C.WHITE, 22, True, center=True).draw(screen)
-        Label(px + pw//2, py + 44, "Host or join a session — race against friends in real time",
-              C.DIM, 13, center=True).draw(screen)
-
-        # ── Left: Host ──
-        lx = px + 25
-        pygame.draw.rect(screen, C.SURFACE2, (lx, py + 65, 270, 180), border_radius=10)
-        Label(lx + 135, py + 80, "🎮 HOST A SESSION", C.GREEN, 16, True, center=True).draw(screen)
-        for i, line in enumerate([
-            "Press H to create a room",
-            "A 6-letter code is generated",
-            "Share it with your friends",
-            "You'll see them join live",
-        ]):
-            Label(lx + 15, py + 110 + i * 22, line, C.TEXT, 13).draw(screen)
-
-        host_btn = Button(lx + 45, py + 200, 180, 38, "H — HOST", C.GREEN, font_size=16)
-        host_btn.draw(screen)
-
-        # ── Right: Join ──
-        rx_panel = px + 320
-        pygame.draw.rect(screen, C.SURFACE2, (rx_panel, py + 65, 270, 180), border_radius=10)
-        Label(rx_panel + 135, py + 80, "🔗 JOIN A SESSION", C.ACCENT, 16, True, center=True).draw(screen)
-
-        # Code display
-        code_bg = C.GREEN if self.mp_typing else C.SURFACE
-        pygame.draw.rect(screen, code_bg, (rx_panel + 40, py + 110, 190, 46), border_radius=8)
-        pygame.draw.rect(screen, C.ACCENT if self.mp_typing else C.BORDER,
-                         (rx_panel + 40, py + 110, 190, 46), 2, border_radius=8)
-
-        display_code = self.mp_session_code if self.mp_session_code else "______"
-        code_txt = _get_font(26, True).render(display_code, True, C.WHITE if self.mp_session_code else C.DIM)
-        screen.blit(code_txt, code_txt.get_rect(center=(rx_panel + 135, py + 133)))
-
-        Label(rx_panel + 135, py + 168, "Click to type | Backspace to erase",
-              C.DIM, 11, center=True).draw(screen)
-
-        join_btn = Button(rx_panel + 45, py + 200, 180, 38, "J — JOIN", C.ACCENT, font_size=16)
-        join_btn.draw(screen)
-
-        # ── Players in session ──
-        ply = py + 270
-        pygame.draw.rect(screen, C.SURFACE2, (lx, ply, pw - 50, 90), border_radius=10)
-        Label(lx + 15, ply + 10, "👥 PLAYERS IN SESSION", C.WHITE, 14, True).draw(screen)
-
-        # Show current player + anyone else
-        players = [(state.player.name, "YOU", C.GREEN)]
-        try:
-            from ..multiplayer import mp
-            if mp.session_id:
-                sp = mp.get_session_players()
-                if sp:
-                    players = []
-                    for pdata in sp[:6]:
-                        pid = pdata.get("player_id", "")
-                        name = pdata.get("name", "?")
-                        is_host = pid == getattr(mp, 'player_id', None)
-                        players.append((name, "HOST" if is_host else "", C.YELLOW if is_host else C.ACCENT))
-        except: pass
-
-        for i, (name, tag, color) in enumerate(players[:5]):
-            tag_str = f" [{tag}]" if tag else ""
-            Label(lx + 15, ply + 32 + i * 18, f"• {name}{tag_str}", color, 13).draw(screen)
-
-        if len(players) == 1 and len(players) < 2:
-            Label(lx + 15, ply + 50, "No other players yet — invite friends!", C.DIM, 12).draw(screen)
-
-        # ── Online status + Connect button ──
-        pw, ph = 620, 440
-        px, py = (w - pw) // 2, (h - ph) // 2
-        online_text = "📡 OFFLINE MODE — Press K or click below to connect"
-        online_color = C.RED
-        btn_color = C.GREEN
-        btn_label = "K — CONNECT TO SUPABASE"
-        try:
-            from ..multiplayer import mp
-            if mp.online:
-                online_text = "🌐 ONLINE — Connected to Supabase"
-                online_color = C.GREEN
-                btn_color = C.DIM
-                btn_label = "✓ CONNECTED"
-        except: pass
-        Label(px + pw//2, py + ph - 40, online_text, online_color, 12, center=True).draw(screen)
-        conn_btn = Button(px + pw//2 - 100, py + ph - 58, 200, 36, btn_label, btn_color, font_size=13)
-        conn_btn.draw(screen)
 
 # ═══════════════════════════════════════════════
 # VICTORY SCREEN
